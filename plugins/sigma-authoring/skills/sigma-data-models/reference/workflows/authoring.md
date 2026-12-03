@@ -73,6 +73,24 @@ Avoid for:
 
 See `crud.md` for the materialization API (`POST /v2/dataModels/{id}:materialize`).
 
+Materialization behavior (live-verified 2026-11):
+
+- A build reads its upstream elements' materialized tables, across data models too.
+- A scheduled run of an upstream element does **not** rebuild its dependents. Give each dependent its own schedule,
+  later than every materialized element it reads (for example 15 minutes per level), and run them upstream first.
+- Any spec PUT expires every materialization of the model; the schedules rebuild them.
+- Swapping an element's source in place (Custom SQL to a table, join or union source) while keeping its id, column ids and
+  column names keeps the workbook bindings and the schedules.
+- A literal-rows Custom SQL element (no `FROM`) cannot be materialized ("Dynamic Tables must have at least one base table").
+
+## Summaries without Custom SQL
+
+When a summary needs several tables, build it from the model's own elements so each table's SQL lives in one element:
+a grouping per fact at the keys of the dimensions it needs (the fact's foreign keys), a union of those groupings, and
+relationships from the union's key columns to the dimension elements. Anchors (a latest date), date-range windows and
+buckets use the join patterns in `sources.md`. A summary that pastes each table's SQL into one statement has to be edited
+everywhere when one table changes.
+
 ## When stuck on shape
 
 If you're guessing at how a field should look — especially after one or two failed `POST` attempts — **stop guessing and pull a known-working model's spec from the user's workspace**:
