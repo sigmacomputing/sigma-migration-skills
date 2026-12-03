@@ -17,5 +17,10 @@
         "unpartitioned percentOfTotal -> PercentOfTotal(..., \"grand_total\")"
       ]
     }
-  ]
+  ],
+  "freshness_check": {
+    "checked_at": "2026-12-01",
+    "upstream_head": "1ac09ee9c9f2cd70b419b56d29cddd5ff7b0a612",
+    "result": "no-module-drift"
+  }
 }

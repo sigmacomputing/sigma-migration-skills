@@ -3,5 +3,10 @@
   "source_commit_date": "2026-11-10",
   "bundler": "esbuild --bundle --format=esm --platform=node",
   "vendored_modules": "sql.mjs",
-  "note": "Self-contained bundled artifacts, not source. Refresh with tools/vendor-converters.sh after the converter repo changes."
+  "note": "Self-contained bundled artifacts, not source. Refresh with tools/vendor-converters.sh after the converter repo changes.",
+  "freshness_check": {
+    "checked_at": "2026-12-01",
+    "upstream_head": "1ac09ee9c9f2cd70b419b56d29cddd5ff7b0a612",
+    "result": "no-module-drift"
+  }
 }
