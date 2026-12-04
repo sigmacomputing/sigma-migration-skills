@@ -546,6 +546,44 @@
       ]
     },
     {
+      "canonical": "shared/scripts/scout-validate.py",
+      "targets": [
+        "plugins/looker-to-sigma/skills/looker-to-sigma/scripts/scout-validate.py",
+        "plugins/microstrategy-to-sigma/skills/microstrategy-to-sigma/scripts/scout-validate.py",
+        "plugins/powerbi-to-sigma/skills/powerbi-to-sigma/scripts/scout-validate.py",
+        "plugins/qlik-to-sigma/skills/qlik-to-sigma/scripts/scout-validate.py",
+        "plugins/thoughtspot-to-sigma/skills/thoughtspot-to-sigma/scripts/scout-validate.py"
+      ]
+    },
+    {
+      "canonical": "shared/scripts/learned-rules.py",
+      "targets": [
+        "plugins/looker-to-sigma/skills/looker-to-sigma/scripts/learned-rules.py",
+        "plugins/microstrategy-to-sigma/skills/microstrategy-to-sigma/scripts/learned-rules.py",
+        "plugins/powerbi-to-sigma/skills/powerbi-to-sigma/scripts/learned-rules.py",
+        "plugins/qlik-to-sigma/skills/qlik-to-sigma/scripts/learned-rules.py",
+        "plugins/thoughtspot-to-sigma/skills/thoughtspot-to-sigma/scripts/learned-rules.py"
+      ]
+    },
+    {
+      "canonical": "shared/scripts/tests/test_scout_validate_shape.py",
+      "targets": [
+        "plugins/looker-to-sigma/skills/looker-to-sigma/scripts/tests/test_scout_validate_shape.py",
+        "plugins/microstrategy-to-sigma/skills/microstrategy-to-sigma/scripts/tests/test_scout_validate_shape.py",
+        "plugins/powerbi-to-sigma/skills/powerbi-to-sigma/scripts/tests/test_scout_validate_shape.py",
+        "plugins/qlik-to-sigma/skills/qlik-to-sigma/scripts/tests/test_scout_validate_shape.py",
+        "plugins/thoughtspot-to-sigma/skills/thoughtspot-to-sigma/scripts/tests/test_scout_validate_shape.py"
+      ]
+    },
+    {
+      "canonical": "shared/scripts/test_scout_ledger_integrity.py",
+      "targets": [
+        "plugins/looker-to-sigma/skills/looker-to-sigma/scripts/test_scout_ledger_integrity.py",
+        "plugins/microstrategy-to-sigma/skills/microstrategy-to-sigma/scripts/test_scout_ledger_integrity.py",
+        "plugins/thoughtspot-to-sigma/skills/thoughtspot-to-sigma/scripts/test_scout_ledger_integrity.py"
+      ]
+    },
+    {
       "canonical": "shared/scripts/probe-controls.rb",
       "targets": [
         "plugins/looker-to-sigma/skills/looker-to-sigma/scripts/probe-controls.rb",

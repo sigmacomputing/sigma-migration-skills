@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
-"""scout-validate — gap-scout validation primitive (Power BI → Sigma).
+"""scout-validate — gap-scout validation primitive (any converter → Sigma).
+
+CANONICAL COPY: shared/scripts/scout-validate.py, vendored byte-identical into
+each Python gap-scout converter's scripts/ by tools/sync-shared.rb. Edit it here.
 
 Validates a candidate Sigma formula against a real data-model element by building a
 throwaway test workbook, checking the column resolves (type != "error"), and — on
-success — persisting the rule to the customer-local learned-rules.yaml. Generic across
-skills via --home.
+success — persisting the rule to the customer-local learned-rules.yaml.
 
-    python3 scout-validate.py \
-      --formula 'Rank([Master/Net Revenue])' \
+The default home is derived from where this copy is vendored:
+plugins/<skill>/skills/<skill>/scripts/scout-validate.py → ~/.<skill>
+(e.g. ~/.looker-to-sigma), overridable with the <SKILL>_HOME env var
+(e.g. LOOKER_TO_SIGMA_HOME) or --home. learned-rules.py resolves the same dir,
+so a rule persisted here is applied on the next conversion.
+
+Use it when the converter flags a source construct with no clean Sigma rewrite, to
+confirm a candidate Sigma formula actually resolves on the live site before
+persisting it. Tool-specific worked examples (feature names, patterns, the join
+element-name prefix to use in formulas) are in this skill's scripts/gap-scout.md.
+
+    python3 scripts/scout-validate.py \
+      --formula '<candidate Sigma formula>' \
       --data-model-id <dm> --element-id <denorm-elem-id> --folder-id <folder> \
-      --feature 'RANKX' --pattern '\\bRANKX\\s*\\(' \
-      --template 'Rank([Master/\\1])' --hint 'grouped-element context' \
-      --description 'DAX RANKX -> Sigma Rank' --home ~/.powerbi-to-sigma
+      --feature '<feature>' --pattern '<source regex>' \
+      --template '<sigma template with \\1 captures>' --hint '<hint>' \
+      --description '<source construct> -> <Sigma rewrite>'
 
 To feed the run-each-time gap-scout gate (), also pass the
-flagged DAX gap's gate id and the conversion working dir — the result is appended
-to <workdir>/scout-ledger.jsonl so migrate-powerbi.rb's OPEN-QUESTIONS gate sees
-the gap as scouted (validated → ok; error → escalated):
+gap's gate id and the conversion working dir — the result is appended to
+<workdir>/scout-ledger.jsonl so the converter's readback gate sees the gap as
+scouted (validated → ok; error → escalated):
 
-      --gap-id 'dax:<first 80 chars of the converter warning>' --workdir <wd>
+      --gap-id '<gate id, e.g. errcol:<elementId>/<label>>' --workdir <wd>
 
 Env: SIGMA_BASE_URL plus a valid bearer, browser-login keychain session, or
 SIGMA_CLIENT_ID/SIGMA_CLIENT_SECRET fallback.
@@ -30,7 +43,18 @@ import scout_gate
 import code_rep
 import sigma_rest
 
+def skill_name():
+    """<skill> from plugins/<skill>/skills/<skill>/scripts/scout-validate.py."""
+    return os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def default_home():
+    env = skill_name().upper().replace("-", "_") + "_HOME"
+    if os.environ.get(env):
+        return os.path.expanduser(os.environ[env])
+    return os.path.expanduser("~/." + skill_name())
+
 def api(method, path, body=None, accept_json=True):
+    """(status, text) on the shared auth transport (one 401 refresh + retry)."""
     try:
         raw = sigma_rest.request(
             method.lower(),
@@ -39,7 +63,7 @@ def api(method, path, body=None, accept_json=True):
             accept="application/json" if accept_json else "*/*",
             binary=True,
         )
-        return 200, raw.decode()
+        return 200, raw.decode(errors="replace")
     except sigma_rest.SigmaError as exc:
         detail = str(exc)
         match = re.search(r" -> (\d+)[^\n]*\n?(.*)", detail, re.DOTALL)
@@ -53,6 +77,8 @@ def api(method, path, body=None, accept_json=True):
 def dm_element_master_columns(dm_id, el_id):
     """Read the DM spec, find the element, return (elementName, [displayName,...])."""
     st, body = api("GET", f"/v2/dataModels/{dm_id}/spec")
+    if st != 200:
+        raise SystemExit(f"GET data model spec failed ({st}): {body[:500]}")
     spec = json.loads(body)
     for pg in spec.get("pages", []):
         for el in pg.get("elements", []):
@@ -88,7 +114,7 @@ def build_escalation(a, err):
     except Exception:
         json.dump(payload, open(esc_path, "w"), indent=2)
     filer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "escalate-gap.py")
-    cmd = ["python3", filer, "--skill", skill, "--category", "converter",
+    cmd = [sys.executable, filer, "--skill", skill, "--category", "converter",
            "--feature", a.feature, "--description", a.description or "",
            "--source-pattern", a.pattern or "", "--template-attempted", a.template or "",
            "--test-formula", a.formula, "--sigma-response", json.dumps(err)[:1500],
@@ -108,9 +134,10 @@ def main():
     ap.add_argument("--hint", default=""); ap.add_argument("--description", default="")
     ap.add_argument("--example-from", default="")
     ap.add_argument("--kind", default="kpi-chart", choices=["kpi-chart","table"])
-    ap.add_argument("--home", default=os.path.expanduser("~/.powerbi-to-sigma"))
+    ap.add_argument("--home", default=default_home(),
+                    help="customer-local rules dir (default: $<SKILL>_HOME or ~/.<skill>)")
     ap.add_argument("--skill", default="", help="skill name for issue routing (default: derived from --home)")
-    ap.add_argument("--gap-id", default="", help="flagged DAX gap this scout addressed (gate ledger; e.g. dax:<warning[:80]>)")
+    ap.add_argument("--gap-id", default="", help="gap this scout addressed (gate ledger; e.g. errcol:<elementId>/<label>)")
     ap.add_argument("--workdir", default="", help="conversion working dir; ledger written here")
     a = ap.parse_args()
 
@@ -125,18 +152,24 @@ def main():
         test = {"id":"scout","kind":"table","name":"scout","source":{"elementId":"m","kind":"table"},
                 "columns":[{"id":"sc","formula":a.formula,"name":"scout_test"}]}
     layout = ('<?xml version="1.0" encoding="utf-8"?>\n'
-              '<Page id="d" type="grid" gridTemplateColumns="repeat(24, 1fr)" gridTemplateRows="auto">\n'
+              '<Page type="grid" gridTemplateColumns="repeat(24, 1fr)" '
+              'gridTemplateRows="auto" id="d">\n'
               '  <Element elementId="m" gridColumn="1 / 25" gridRow="1 / 11"/>\n'
               '</Page>\n'
-              '<Page id="t" type="grid" gridTemplateColumns="repeat(24, 1fr)" gridTemplateRows="auto">\n'
+              '<Page type="grid" gridTemplateColumns="repeat(24, 1fr)" '
+              'gridTemplateRows="auto" id="t">\n'
               '  <Element elementId="scout" gridColumn="1 / 25" gridRow="1 / 11"/>\n'
               '</Page>')
+    # Workbook pages are metadata-only: elements are document-global and the
+    # document-level layout is authoritative for page membership.
     doc = {"schemaVersion":1, "kind":"workbook",
-           "pages":[{"id":"d","name":"Data","visibility":"hidden"},{"id":"t","name":"Test"}],
+           "pages":[{"id":"d","name":"Data","visibility":"hidden"},
+                    {"id":"t","name":"Test"}],
            "elements":[master, test], "layout":layout}
     # Live POST /v2/workbooks REJECTS a flat body with a 400 — every
-    # non-metadata field must nest under a top-level `contents` key.
-    # code_rep.create_body keeps the metadata (name, folderId) alongside it.
+    # non-metadata field must nest under a top-level `contents` key (`document`
+    # on the retired /spec endpoint). code_rep.create_body keeps the metadata
+    # (name, folderId) alongside it.
     spec = code_rep.create_body(doc, {"name":f"SCOUT TEST {a.feature}","folderId":a.folder_id})
     st, body = api("POST",code_rep.create_path(),spec)
     wb = None
@@ -182,12 +215,12 @@ def main():
     # cleanup test workbook
     api("DELETE", f"/v2/files/{wb}")
     # record to the run-each-time gap-scout ledger () so the
-    # migrate-powerbi.rb OPEN-QUESTIONS gate sees this flagged DAX gap as scouted.
-    # A 'validated' row MUST carry live-probe evidence (issue #458): the real Sigma
-    # workbook id this POST created + a SHA-256 of the live columns-readback + the
-    # probe timestamp. scout_gate signs the row (per-conversion .scout-ledger.key)
-    # so the Ruby gate (migrate-powerbi.rb -> scout_gate.rb#classify) honors ONLY a
-    # signed, evidenced 'validated'; a hand-written line cannot forge this probe.
+    # converter's readback gate (Python or Ruby -> scout_gate classify) sees this
+    # gap as scouted. A 'validated' row MUST carry live-probe evidence (issue
+    # #458): the real Sigma workbook id this POST created + a SHA-256 of the live
+    # columns-readback + the probe timestamp. scout_gate signs the row
+    # (per-conversion .scout-ledger.key) so the gate honors ONLY a signed,
+    # evidenced 'validated'; a hand-written line cannot forge this probe.
     evidence = None
     if status == "validated":
         evidence = {
