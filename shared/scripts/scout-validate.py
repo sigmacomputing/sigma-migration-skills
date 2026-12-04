@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""scout-validate — gap-scout validation primitive (any converter → Sigma).
+
+CANONICAL COPY: shared/scripts/scout-validate.py, vendored byte-identical into
+each Python gap-scout converter's scripts/ by tools/sync-shared.rb. Edit it here.
+
+Validates a candidate Sigma formula against a real data-model element by building a
+throwaway test workbook, checking the column resolves (type != "error"), and — on
+success — persisting the rule to the customer-local learned-rules.yaml.
+
+The default home is derived from where this copy is vendored:
+plugins/<skill>/skills/<skill>/scripts/scout-validate.py → ~/.<skill>
+(e.g. ~/.looker-to-sigma), overridable with the <SKILL>_HOME env var
+(e.g. LOOKER_TO_SIGMA_HOME) or --home. learned-rules.py resolves the same dir,
+so a rule persisted here is applied on the next conversion.
+
+Use it when the converter flags a source construct with no clean Sigma rewrite, to
+confirm a candidate Sigma formula actually resolves on the live site before
+persisting it. Tool-specific worked examples (feature names, patterns, the join
+element-name prefix to use in formulas) are in this skill's scripts/gap-scout.md.
+
+    python3 scripts/scout-validate.py \
+      --formula '<candidate Sigma formula>' \
+      --data-model-id <dm> --element-id <denorm-elem-id> --folder-id <folder> \
+      --feature '<feature>' --pattern '<source regex>' \
+      --template '<sigma template with \\1 captures>' --hint '<hint>' \
+      --description '<source construct> -> <Sigma rewrite>'
+
+To feed the run-each-time gap-scout gate (), also pass the
+gap's gate id and the conversion working dir — the result is appended to
+<workdir>/scout-ledger.jsonl so the converter's readback gate sees the gap as
+scouted (validated → ok; error → escalated):
+
+      --gap-id '<gate id, e.g. errcol:<elementId>/<label>>' --workdir <wd>
+
+Env: SIGMA_BASE_URL plus a valid bearer, browser-login keychain session, or
+SIGMA_CLIENT_ID/SIGMA_CLIENT_SECRET fallback.
+Prints JSON: {status: validated|error, workbook_id, error, ...}. Cleans up the test workbook.
+"""
+import json, os, sys, argparse, datetime, re, hashlib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import scout_gate
+import code_rep
+import sigma_rest
+
+def skill_name():
+    """<skill> from plugins/<skill>/skills/<skill>/scripts/scout-validate.py."""
+    return os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def default_home():
+    env = skill_name().upper().replace("-", "_") + "_HOME"
+    if os.environ.get(env):
+        return os.path.expanduser(os.environ[env])
+    return os.path.expanduser("~/." + skill_name())
+
+def api(method, path, body=None, accept_json=True):
+    """(status, text) on the shared auth transport (one 401 refresh + retry)."""
+    try:
+        raw = sigma_rest.request(
+            method.lower(),
+            path,
+            body=json.dumps(body) if body is not None else None,
+            accept="application/json" if accept_json else "*/*",
+            binary=True,
+        )
+        return 200, raw.decode(errors="replace")
+    except sigma_rest.SigmaError as exc:
+        detail = str(exc)
+        match = re.search(r" -> (\d+)[^\n]*\n?(.*)", detail, re.DOTALL)
+        return (
+            int(match.group(1)) if match else 0,
+            match.group(2) if match else detail,
+        )
+    except SystemExit as exc:
+        return 0, str(exc)
+
+def dm_element_master_columns(dm_id, el_id):
+    """Read the DM spec, find the element, return (elementName, [displayName,...])."""
+    st, body = api("GET", f"/v2/dataModels/{dm_id}/spec")
+    if st != 200:
+        raise SystemExit(f"GET data model spec failed ({st}): {body[:500]}")
+    spec = json.loads(body)
+    for pg in spec.get("pages", []):
+        for el in pg.get("elements", []):
+            if el.get("id") == el_id:
+                src = el.get("source", {})
+                name = el.get("name") or ("Custom SQL" if src.get("kind")=="sql"
+                       else (src.get("path",["Element"])[-1] if src.get("kind")=="warehouse-table" else "Element"))
+                cols = []
+                for c in el.get("columns", []):
+                    dn = c.get("name") or re.sub(r'.*/', '', c.get("formula","").strip("[]"))
+                    cols.append(dn)
+                return name, cols
+    raise SystemExit("element not found in DM spec")
+
+def build_escalation(a, err):
+    """Record the gap locally and return opt-in escalate-gap.py commands.
+
+    Filing a tracking issue is NOT automatic: the main agent runs dry_run_cmd
+    (drafts the issue + dedupes against open issues/beads), shows the user, and
+    runs file_cmd only if they accept. Source-formula gaps are converter gaps."""
+    import shlex
+    skill = (a.skill or os.path.basename(os.path.normpath(a.home)).lstrip("."))
+    esc_dir = os.path.join(a.home, "escalations"); os.makedirs(esc_dir, exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "-", a.feature.lower()).strip("-") or "gap"
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    esc_path = os.path.join(esc_dir, f"{ts}-{slug}.yaml")
+    payload = {"feature": a.feature, "description": a.description,
+               "source_pattern": a.pattern, "sigma_template_attempted": a.template,
+               "test_formula": a.formula, "example_from": a.example_from,
+               "error_column": err, "escalated_at": ts}
+    try:
+        import yaml; yaml.safe_dump(payload, open(esc_path, "w"), sort_keys=False)
+    except Exception:
+        json.dump(payload, open(esc_path, "w"), indent=2)
+    filer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "escalate-gap.py")
+    cmd = [sys.executable, filer, "--skill", skill, "--category", "converter",
+           "--feature", a.feature, "--description", a.description or "",
+           "--source-pattern", a.pattern or "", "--template-attempted", a.template or "",
+           "--test-formula", a.formula, "--sigma-response", json.dumps(err)[:1500],
+           "--example-from", a.example_from or "", "--escalation-yaml", esc_path]
+    dry = " ".join(shlex.quote(c) for c in cmd)
+    return {"note": "Gap recorded locally. Filing a tracking issue is opt-in — run "
+                    "dry_run_cmd, show the user, then file_cmd only if they accept.",
+            "escalation_yaml": esc_path, "dry_run_cmd": dry, "file_cmd": dry + " --yes"}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    for f in ["formula","data-model-id","element-id","feature"]:
+        ap.add_argument("--"+f, required=True)
+    ap.add_argument("--folder-id", required=True)
+    ap.add_argument("--pattern"); ap.add_argument("--template")
+    ap.add_argument("--hint", default=""); ap.add_argument("--description", default="")
+    ap.add_argument("--example-from", default="")
+    ap.add_argument("--kind", default="kpi-chart", choices=["kpi-chart","table"])
+    ap.add_argument("--home", default=default_home(),
+                    help="customer-local rules dir (default: $<SKILL>_HOME or ~/.<skill>)")
+    ap.add_argument("--skill", default="", help="skill name for issue routing (default: derived from --home)")
+    ap.add_argument("--gap-id", default="", help="gap this scout addressed (gate ledger; e.g. errcol:<elementId>/<label>)")
+    ap.add_argument("--workdir", default="", help="conversion working dir; ledger written here")
+    a = ap.parse_args()
+
+    elem_name, cols = dm_element_master_columns(a.data_model_id, a.element_id)
+    master = {"id":"m","name":"Master","kind":"table",
+              "source":{"dataModelId":a.data_model_id,"elementId":a.element_id,"kind":"data-model"},
+              "columns":[{"id":f"mc{i}","name":c,"formula":f"[{elem_name}/{c}]"} for i,c in enumerate(cols)]}
+    if a.kind == "kpi-chart":
+        test = {"id":"scout","kind":"kpi-chart","name":"scout","source":{"elementId":"m","kind":"table"},
+                "columns":[{"id":"sc","formula":a.formula,"name":"scout_test"}],"value":{"columnId":"sc"}}
+    else:
+        test = {"id":"scout","kind":"table","name":"scout","source":{"elementId":"m","kind":"table"},
+                "columns":[{"id":"sc","formula":a.formula,"name":"scout_test"}]}
+    layout = ('<?xml version="1.0" encoding="utf-8"?>\n'
+              '<Page type="grid" gridTemplateColumns="repeat(24, 1fr)" '
+              'gridTemplateRows="auto" id="d">\n'
+              '  <Element elementId="m" gridColumn="1 / 25" gridRow="1 / 11"/>\n'
+              '</Page>\n'
+              '<Page type="grid" gridTemplateColumns="repeat(24, 1fr)" '
+              'gridTemplateRows="auto" id="t">\n'
+              '  <Element elementId="scout" gridColumn="1 / 25" gridRow="1 / 11"/>\n'
+              '</Page>')
+    # Workbook pages are metadata-only: elements are document-global and the
+    # document-level layout is authoritative for page membership.
+    doc = {"schemaVersion":1, "kind":"workbook",
+           "pages":[{"id":"d","name":"Data","visibility":"hidden"},
+                    {"id":"t","name":"Test"}],
+           "elements":[master, test], "layout":layout}
+    # Live POST /v2/workbooks REJECTS a flat body with a 400 — every
+    # non-metadata field must nest under a top-level `contents` key (`document`
+    # on the retired /spec endpoint). code_rep.create_body keeps the metadata
+    # (name, folderId) alongside it.
+    spec = code_rep.create_body(doc, {"name":f"SCOUT TEST {a.feature}","folderId":a.folder_id})
+    st, body = api("POST",code_rep.create_path(),spec)
+    wb = None
+    try: wb = json.loads(body).get("workbookId")
+    except Exception: pass
+    if not wb:
+        m = re.search(r'workbookId:\s*(\S+)', body)
+        if m: wb = m.group(1)
+    result = {"feature":a.feature,"formula":a.formula,"workbook_id":wb}
+    if not wb:
+        print(json.dumps({**result,"status":"error","error":"POST failed: "+body[:200]})); return
+    # check the test column's type
+    st2, cbody = api("GET", f"/v2/workbooks/{wb}/elements/scout/columns")
+    err = None
+    try:
+        colsout = json.loads(cbody)
+        entries = colsout.get("entries", colsout) if isinstance(colsout, dict) else colsout
+        for c in (entries or []):
+            t = (c.get("type") or {})
+            if (t.get("type") or t) == "error" or "error" in str(t).lower():
+                err = c
+    except Exception as e:
+        err = {"parse": str(e), "raw": cbody[:200]}
+    status = "error" if err else "validated"
+    # persist on success
+    if status == "validated":
+        if a.pattern and a.template:
+            os.makedirs(a.home, exist_ok=True)
+            import yaml
+            rp = os.path.join(a.home, "learned-rules.yaml")
+            doc = yaml.safe_load(open(rp)) if os.path.exists(rp) else None
+            doc = doc or {"rules":[]}
+            doc["rules"].append({"feature":a.feature,"description":a.description,
+                "source_pattern":a.pattern,"sigma_template":a.template,"hint":a.hint,
+                "validated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "validated_workbook":wb,"example_from":a.example_from,"confidence":"validated"})
+            yaml.safe_dump(doc, open(rp,"w"), sort_keys=False)
+            result["persisted_to"] = rp
+    else:
+        # opt-in escalation: record the gap locally + hand back ready-to-run filer cmds
+        result["error_column"] = err
+        result["escalation"] = build_escalation(a, err)
+    # cleanup test workbook
+    api("DELETE", f"/v2/files/{wb}")
+    # record to the run-each-time gap-scout ledger () so the
+    # converter's readback gate (Python or Ruby -> scout_gate classify) sees this
+    # gap as scouted. A 'validated' row MUST carry live-probe evidence (issue
+    # #458): the real Sigma workbook id this POST created + a SHA-256 of the live
+    # columns-readback + the probe timestamp. scout_gate signs the row
+    # (per-conversion .scout-ledger.key) so the gate honors ONLY a signed,
+    # evidenced 'validated'; a hand-written line cannot forge this probe.
+    evidence = None
+    if status == "validated":
+        evidence = {
+            "workbook_id": str(wb or ""),
+            "response_sha256": hashlib.sha256((cbody or "").encode("utf-8")).hexdigest(),
+            "phase": "columns",
+            "probed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+    scout_gate.record(a.workdir, a.gap_id, a.feature,
+                      "validated" if status == "validated" else "escalated", evidence)
+    print(json.dumps({**result,"status":status}, indent=2))
+
+if __name__ == "__main__":
+    main()
