@@ -966,6 +966,25 @@ def _records(df):
     return list(df)
 
 
+def security_records(pbi):
+    """Only a successful read of both permission sets can establish an unsecured model."""
+    try:
+        rls, ols = pbi.rls, pbi.ols
+        if rls is None or ols is None:
+            raise ValueError("missing permission records")
+        rows, object_rules = _records(rls), _records(ols)
+    except Exception as exc:
+        raise SystemExit("Cannot verify PBIX permissions. Use a reader with rls and ols support "
+                         "or supply the authoritative semantic model with --tmsl.") from exc
+    if object_rules:
+        raise SystemExit("The PBIX contains object-level permissions. Review them in the authoritative "
+                         "semantic model and use --tmsl for the migration.")
+    for row in rows:
+        if "FilterExpression" not in row or not _clean(row.get("RoleName")) or not _clean(row.get("TableName")):
+            raise SystemExit("Incomplete PBIX role metadata. Verify permissions using the authoritative --tmsl model.")
+    return rows
+
+
 def _optional_records(pbi, attr):
     """A pbixray DataFrame property, or [] when this pbixray version does not
     expose it (older releases) or reading it fails."""
@@ -1087,7 +1106,7 @@ def build_model_from_pbixray(pbi, model_name, dialect="snowflake"):
         hierarchy_recs=_optional_records(pbi, "tmschema_hierarchies"),
         level_recs=_optional_records(pbi, "tmschema_levels"),
         refresh_policy_recs=_optional_records(pbi, "tmschema_refresh_policies"),
-        rls_recs=_optional_records(pbi, "rls"),
+        rls_recs=security_records(pbi),
         dialect=dialect,
         culture=culture,
         culture_note=culture_note,

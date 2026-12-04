@@ -52,6 +52,8 @@ class FakeDF:
 class FakePBIXRay:
     """Mock of pbixray.PBIXRay exposing the DataFrame properties the assembly
     reads. Generic SALES_FACT / DATE_DIM model."""
+    rls = FakeDF([])
+    ols = FakeDF([])
     tables = ["SALES_FACT", "DATE_DIM"]
     schema = FakeDF([
         {"TableName": "SALES_FACT", "ColumnName": "SALE_ID", "PandasDataType": "Int64"},
@@ -312,6 +314,8 @@ class ProxyPBIXRay:
     columns are only in tmschema_columns. pbixray 0.15's tmschema_partitions has no
     ExpressionSourceID, so which shared expression (remote model) each one uses is
     only in the metadata database, served here by _FakeMetadataDB."""
+    rls = FakeDF([])
+    ols = FakeDF([])
     tables = ["Targets"]
     schema = FakeDF([
         {"TableName": "Targets", "ColumnName": "Region", "PandasDataType": "string"},
@@ -466,6 +470,7 @@ class RichPBIXRay:
     Enter-data table, an incremental-refresh table with no partition M, a
     calculated column pbixray also lists as a plain column, model-level column
     renames, hierarchies, a sort-by column and row-level security."""
+    ols = FakeDF([])
     tables = ["ORDERS", "REGION_PARAM", "EVENTS", "CUSTOMER"]
     schema = FakeDF([
         {"TableName": "ORDERS", "ColumnName": "ORDER_ID", "PandasDataType": "Int64"},
@@ -817,6 +822,18 @@ def test_enter_data_dates_parse_with_the_model_culture():
     print("  ok [whole-5]: Enter-data dates parse with the model culture; unparseable cells are named loudly")
 
 
+def test_unknown_or_object_permissions_require_authoritative_model():
+    mod = _load_module()
+    for reader in (object(), type("Unreadable", (), {"ols": None, "rls": []})(),
+                   type("Restricted", (), {"ols": [{"Scope": "Table"}], "rls": []})()):
+        try:
+            mod.security_records(reader)
+        except SystemExit as exc:
+            assert "--tmsl" in str(exc)
+        else:
+            raise AssertionError("unverified PBIX permissions passed")
+
+
 def test_culture_is_read_from_pbixray_or_assumed_honestly():
     """pipeline-3 / whole-11: the model culture comes from the .pbix when pbixray exposes it."""
     mod = _load_module()
@@ -959,6 +976,7 @@ def main():
     test_enter_data_edge_cases()
     test_enter_data_int64_precision()
     test_enter_data_dates_parse_with_the_model_culture()
+    test_unknown_or_object_permissions_require_authoritative_model()
     test_culture_is_read_from_pbixray_or_assumed_honestly()
     test_enter_data_dialects_ansi_and_unsupported()
     test_dialect_help_names_the_real_flag()
