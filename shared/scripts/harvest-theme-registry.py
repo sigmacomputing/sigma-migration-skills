@@ -72,7 +72,10 @@ def api(base, path, accept_json=True, retries=5):
 
 def get_token(env):
     allowed = {"SIGMA_BASE_URL", "SIGMA_CLIENT_ID", "SIGMA_CLIENT_SECRET", "SIGMA_AUTH_MODE", "SIGMA_CLI_PROFILE"}
-    os.environ.update({key: value for key, value in env.items() if key in allowed})
+    if not sigma_rest.profile_is_explicit():
+        os.environ.update({key: value for key, value in env.items() if key in allowed})
+        if env.get("SIGMA_CLI_PROFILE"):
+            os.environ["SIGMA_CLI_PROFILE_FROM_FILE"] = env["SIGMA_CLI_PROFILE"]
     return sigma_rest.refresh_token()
 
 
@@ -108,10 +111,10 @@ def main():
     a = ap.parse_args()
 
     env = parse_env(a.env)
-    base = env["SIGMA_BASE_URL"]
-    host = urllib.parse.urlparse(base).netloc
     t0 = time.time()
     get_token(env)
+    base = sigma_rest.base_url()
+    host = urllib.parse.urlparse(base).netloc
     plugins = api(base, "/v2/plugins?pageSize=1000").get("entries", [])
     wbs = list_workbooks(base, a.limit)
     t_list = time.time() - t0
