@@ -67,6 +67,38 @@ The `*Over` family — `CountOver`, `SumOver`, `RowNumberOver`, `RankOver`, `Max
 
 The Sigma-**native** window family — `CumulativeSum` / `CumulativeAvg` / `CumulativeMax` / `CumulativeMin` / `CumulativeCount`, `MovingSum` / `MovingAvg` / `MovingMax` / `MovingMin` / `MovingStdDev`, `Rank` / `RankDense` / `RankPercentile`, `RowNumber`, `Lag`, `Lead`, `PercentOfTotal` — **does** work. Live-verified 2026-07-15: each compiles to real warehouse `OVER(...)` in a DM-element calc column, in a grouped workbook table, and in an ungrouped workbook "master" table sourced from a data model. There is **no** inherited DM-side restriction on DM-sourced workbook tables. Prefer these over the `*Over` names.
 
+### Window functions are row-based
+
+`MovingSum`, `MovingAvg`, `Lag`, `Lead` and `DateLookback` work in data model groupings, but they count ROWS of the
+grouping level, partitioned only by an OUTER grouping level (a column grouped at the same level does not partition).
+`DateLookback` matches the exact date. For a date-range window (trailing 28 days) either window over a dense day spine
+(one row per day, every value) or, simpler, range-join the Date element to a daily grouping (see `sources.md` "Join legs,
+keys and patterns"). Over a sparse daily grouping a `MovingSum` of 28 rows is wrong on most days.
+
+### Related columns in a derived element
+
+In an element whose source is another element (`{"kind": "table", "elementId": "<Sales>"}`), a path through the PARENT's
+relationships works as a grouping key, inside a conditional aggregate and as a filter column: `[Sales/Store/Store Region]`,
+`Sum(If([Sales/SKU/Product/Brand] = "X", [Sales/Quantity], Null))`. A calc column that walks the element's OWN relationships
+(`[SKU/Product/Brand]` on the Sales element) posts but fails at query time; use `Lookup()` there.
+
+### Formula behavior worth knowing (verified 2026-11)
+
+| Formula | Behavior |
+|---|---|
+| `[a] + [b]` | NULL when either side is NULL; wrap each side in `Coalesce(.., 0)` for blank-as-zero arithmetic |
+| `Sum(If(c, x, Null))` | NULL (not 0) when no row matches |
+| `Greatest` / `Least` | NULL when any argument is NULL |
+| `DateTrunc("week", d)` | weeks start on Sunday |
+| `DateDiff("week", a, b)` | can differ from Snowflake's `DATEDIFF(week, ..)`; check before porting |
+| `DateAdd("year", 1, <Feb 29>)` | matches Snowflake |
+| `Rank()` | ascending by default |
+| `RowNumber`, `Coalesce`, `CountDistinct` | work in data model elements |
+| `Lookup(...)` | NULL when the key is duplicated in the other element (assert uniqueness); its value is frozen into a materialization, while a relationship joins at query time |
+
+Numeric columns can carry a fixed scale where the warehouse column was FLOAT; keep full precision for the inputs of a
+ratio (a rounded numerator or denominator drifts the ratio).
+
 ### Workarounds (only when there is no native equivalent)
 
 | If you need… | Do this |

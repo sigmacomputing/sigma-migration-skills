@@ -68,7 +68,7 @@ Call out any of these before presenting the final spec:
 
 - Multiple tables with identical names in the same data model
 - Input tables, Python elements, and UI elements
-- Referencing Sigma elements in custom SQL
+- Referencing a Sigma element in Custom SQL **inside the creating POST**: `sigma_element('<Exact Title>')` 404s there; add the element with a PUT after the model exists (see `reference/sources.md`)
 - Partial updates — the create and update endpoints both require the full representation
 - The `*Over` window functions (`CountOver` / `SumOver` / `RowNumberOver` / `RankOver` / …) — invalid as a spec formula (a DM-spec POST 400s; workbook calc columns error `Unknown function`). The Sigma-**native** window family (`CumulativeSum` / `MovingAvg` / `Rank` / `RowNumber` / `Lag` / `Lead` / `PercentOfTotal`) DOES resolve in DM-element and workbook calc columns — use those. See `reference/calc-columns.md`.
 - `IsIn(...)` in any formula — Sigma's formula language has no such function. Use chained `or` conditions instead. (See the `sigma-workbooks` skill's `formulas.md` for the full function reference.)
