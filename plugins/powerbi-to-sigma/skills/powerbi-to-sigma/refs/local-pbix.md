@@ -1,5 +1,11 @@
 # Fully-local `.pbix` → Sigma (no Fabric, no tenant)
 
+Local extraction requires a PBIX reader that exposes both row-level and object-level permissions.
+If the reader cannot verify permissions or finds object-level rules, the run stops.
+Use the authoritative semantic model with `--tmsl` and review its access rules.
+A cached extraction must match the current input and extractor, including when you pass `--reuse-extract`.
+
+
 When the user has only a local `.pbix` file on disk — not published to Power BI
 Service / Fabric — you do **not** need the device-code CONNECT/EXTRACT flow. The
 orchestrator extracts both halves locally:

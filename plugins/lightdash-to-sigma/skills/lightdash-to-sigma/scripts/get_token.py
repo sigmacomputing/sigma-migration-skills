@@ -118,42 +118,10 @@ _PROFILE_PINNED_KEYS = frozenset(
 _PROFILE_FROM_FILE_VAR = "SIGMA_CLI_PROFILE_FROM_FILE"
 
 
-def _settings_file_profile(path=None):
-    """The SIGMA_CLI_PROFILE value written in the settings file ("" if none).
-
-    Reads only that one key, with the loaders' line and quoting rules (last
-    assignment wins, as when the file is sourced); nothing else is loaded."""
-    env_path = path or _NEUTRAL_ENV
-    value = ""
-    try:
-        with open(env_path, encoding="utf-8") as handle:
-            for raw_line in handle:
-                line = raw_line.strip()
-                if line.startswith("export "):
-                    line = line[7:].strip()
-                if not line.startswith("SIGMA_CLI_PROFILE="):
-                    continue
-                try:
-                    values = shlex.split(line.split("=", 1)[1], posix=True)
-                except ValueError:
-                    continue
-                if len(values) == 1:
-                    value = values[0].strip()
-    except OSError:
-        return ""
-    return value
-
-
-def _profile_is_explicit(path=None):
-    """True when SIGMA_CLI_PROFILE was chosen by the caller.
-
-    Not explicit: a profile the settings-file loaders copied in (recorded in
-    SIGMA_CLI_PROFILE_FROM_FILE), or one that equals the settings file's own
-    value, e.g. a plain shell that ran `source ~/.sigma-migration/env`."""
+def _profile_is_explicit():
+    """Only a loader that supplied the profile can mark it as inherited."""
     profile = os.environ.get("SIGMA_CLI_PROFILE", "").strip()
-    if not profile or profile == os.environ.get(_PROFILE_FROM_FILE_VAR, "").strip():
-        return False
-    return profile != _settings_file_profile(path)
+    return bool(profile) and profile != os.environ.get(_PROFILE_FROM_FILE_VAR, "").strip()
 
 
 class TokenProviderError(RuntimeError):
@@ -203,7 +171,7 @@ def _load_neutral_env(path=None):
     env_path = path or _NEUTRAL_ENV
     if not os.path.isfile(env_path):
         return
-    pinned = _profile_is_explicit(env_path)
+    pinned = _profile_is_explicit()
     with open(env_path, encoding="utf-8") as handle:
         for raw_line in handle:
             line = raw_line.strip()
@@ -437,6 +405,9 @@ def _keychain_backend(platform=None):
 def _kc_get(backend, name):
     try:
         if backend == "macos":
+            password = _macos_password(name)
+            if password:
+                return password
             proc = subprocess.run(
                 [
                     "security",
@@ -463,25 +434,62 @@ def _kc_get(backend, name):
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 
+def _macos_password(name, value=None):
+    """Read or replace a generic password without putting its value on a command line."""
+    import ctypes as ct
+
+    security = ct.CDLL("/System/Library/Frameworks/Security.framework/Security")
+    core = ct.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    ptr, size, string = ct.c_void_p, ct.c_uint32, ct.c_char_p
+    identity_types = [ptr, size, string, size, string]
+    security.SecKeychainFindGenericPassword.argtypes = identity_types + [
+        ct.POINTER(size), ct.POINTER(ptr), ct.POINTER(ptr)]
+    security.SecKeychainAddGenericPassword.argtypes = identity_types + [size, string, ct.POINTER(ptr)]
+    security.SecKeychainItemModifyAttributesAndData.argtypes = [ptr, ptr, size, string]
+    security.SecKeychainItemFreeContent.argtypes = [ptr, ptr]
+    core.CFRelease.argtypes = [ptr]
+    core.CFRelease.restype = None
+    # The Keychain interaction setting applies to the entire process.
+    allowed = ct.c_ubyte()
+    security.SecKeychainGetUserInteractionAllowed.argtypes = [ct.POINTER(ct.c_ubyte)]
+    security.SecKeychainSetUserInteractionAllowed.argtypes = [ct.c_ubyte]
+    if security.SecKeychainGetUserInteractionAllowed(ct.byref(allowed)) != 0:
+        return "" if value is None else False
+    if security.SecKeychainSetUserInteractionAllowed(False) != 0:
+        return "" if value is None else False
+    try:
+        service = f"sigma-api:{name}".encode()
+        account = getpass.getuser().encode()
+        identity = (None, len(service), service, len(account), account)
+        item, password, length = ptr(), ptr(), size()
+        if value is None:
+            status = security.SecKeychainFindGenericPassword(*identity, ct.byref(length), ct.byref(password), None)
+            if status != 0:
+                return ""
+            try:
+                return ct.string_at(password, length.value).decode()
+            finally:
+                security.SecKeychainItemFreeContent(None, password)
+
+        # An update changes only the password, preserving the item's access controls.
+        data = value.encode()
+        status = security.SecKeychainFindGenericPassword(*identity, None, None, ct.byref(item))
+        if status == -25300:  # errSecItemNotFound
+            return security.SecKeychainAddGenericPassword(*identity, len(data), data, None) == 0
+        if status != 0:
+            return False
+        try:
+            return security.SecKeychainItemModifyAttributesAndData(item, None, len(data), data) == 0
+        finally:
+            core.CFRelease(item)
+    finally:
+        security.SecKeychainSetUserInteractionAllowed(allowed.value)
+
+
 def _kc_set(backend, name, value):
     try:
         if backend == "macos":
-            proc = subprocess.run(
-                [
-                    "security",
-                    "add-generic-password",
-                    "-U",
-                    "-a",
-                    getpass.getuser(),
-                    "-s",
-                    f"sigma-api:{name}",
-                    "-w",
-                    value,
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            return _macos_password(name, value)
         else:
             proc = subprocess.run(
                 [
@@ -863,7 +871,7 @@ def _write_auth_json(workdir, result):
 
 
 def _print_exports(result):
-    if not os.environ.get("SIGMA_BASE_URL"):
+    if result.base_url and not os.environ.get("SIGMA_BASE_URL"):
         # The host came from the Sigma CLI profile; hand it to eval callers.
         print(f"export SIGMA_BASE_URL={result.base_url}")
     print(f"export SIGMA_API_TOKEN={result.token}")
@@ -892,10 +900,20 @@ def main(argv=None):
         choices=AUTH_MODES,
         help="override SIGMA_AUTH_MODE (auto, browser, sigma-cli, client-credentials)",
     )
+    keychain_items = ("client-id", "token-url", "refresh-token", "access-token", "access-minted-at", "access-expiry")
+    keychain = parser.add_mutually_exclusive_group()
+    keychain.add_argument("--store-macos-item", choices=keychain_items, help=argparse.SUPPRESS)
+    keychain.add_argument("--refresh-browser-session", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.store_macos_item:
+        return 0 if sys.platform == "darwin" and _kc_set("macos", args.store_macos_item, sys.stdin.read()) else 1
 
     try:
-        result = mint_token(args.auth_mode)
+        if args.refresh_browser_session and not os.environ.get("SIGMA_BASE_URL"):
+            # The standalone refresh helper also supports an existing keychain-only session.
+            result = _mint_browser_refresh("")
+        else:
+            result = mint_token("browser" if args.refresh_browser_session else args.auth_mode)
         wrote = False
         if args.workdir:
             auth_path = _write_auth_json(args.workdir, result)

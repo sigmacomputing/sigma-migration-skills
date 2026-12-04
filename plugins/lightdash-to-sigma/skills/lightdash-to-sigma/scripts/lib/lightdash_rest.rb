@@ -37,12 +37,16 @@ module LightdashRest
 
     def initialize(base_url:, api_key:, transport: nil)
       @base_url = base_url.to_s.sub(%r{/+\z}, '')
-      host = (URI(@base_url).host rescue nil).to_s
-      if @base_url.start_with?('http://') && !%w[localhost 127.0.0.1 ::1 [::1]].include?(host) && !host.end_with?('.localhost')
-        warn "warning: LIGHTDASH_URL is plain http:// to #{host}; the API key is sent unencrypted. Use https://."
+      uri = URI.parse(@base_url)
+      loopback = %w[localhost 127.0.0.1 ::1].include?(uri.hostname)
+      local_http = uri.scheme == 'http' && loopback && ENV['LIGHTDASH_ALLOW_LOCAL_HTTP'] == '1'
+      unless uri.host && (uri.scheme == 'https' || local_http)
+        raise Error, 'LIGHTDASH_URL requires HTTPS. For a local test server, explicitly enable LIGHTDASH_ALLOW_LOCAL_HTTP=1.'
       end
       @api_key = api_key.to_s
       @transport = transport || method(:net_http)
+    rescue URI::InvalidURIError
+      raise Error, 'LIGHTDASH_URL must be a valid HTTPS URL'
     end
 
     def get(path, query: nil)

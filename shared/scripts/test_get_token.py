@@ -48,6 +48,18 @@ class JsonResponse(io.BytesIO):
 
 
 class TokenProviderTest(unittest.TestCase):
+    def test_macos_keychain_uses_the_native_api_for_token_writes(self):
+        security, core = mock.Mock(), mock.Mock()
+        security.SecKeychainGetUserInteractionAllowed.return_value = 0
+        security.SecKeychainSetUserInteractionAllowed.return_value = 0
+        security.SecKeychainFindGenericPassword.return_value = -25300
+        security.SecKeychainAddGenericPassword.return_value = 0
+        with mock.patch("ctypes.CDLL", side_effect=[security, core]), \
+             mock.patch.object(get_token.subprocess, "run") as child:
+            self.assertTrue(get_token._kc_set("macos", "refresh-token", "test-only"))
+        child.assert_not_called()
+        self.assertEqual(b"test-only", security.SecKeychainAddGenericPassword.call_args.args[-2])
+
     def test_token_requests_and_verification_use_system_trust(self):
         context = ssl.create_default_context()
         truststore = mock.Mock()
@@ -846,29 +858,16 @@ class SigmaCliTest(unittest.TestCase):
                 self.mint()
         client.assert_not_called()
 
-    def test_sourced_file_only_profile_is_not_explicit(self):
-        # `source ~/.sigma-migration/env` puts the file's profile in the
-        # environment with no FROM_FILE marker: still not explicit.
-        path = self.settings_file(
-            "export SIGMA_CLI_PROFILE='from-file'\n"
-            "export SIGMA_BASE_URL='https://api.sigmacomputing.com'\n"
-        )
-        with mock.patch.object(get_token, "_NEUTRAL_ENV", path), \
-             mock.patch.dict(os.environ, {"SIGMA_CLI_PROFILE": "from-file"}, clear=True):
-            self.assertFalse(get_token._profile_is_explicit())
-        with mock.patch.object(get_token, "_NEUTRAL_ENV", path), \
-             mock.patch.dict(os.environ, {"SIGMA_CLI_PROFILE": "work (1)"}, clear=True):
-            self.assertTrue(get_token._profile_is_explicit())
-
-    def test_sourced_file_only_profile_keeps_the_client_credentials_fallback(self):
+    def test_explicit_profile_matching_settings_still_pins(self):
         path = self.settings_file("export SIGMA_CLI_PROFILE='from-file'\n")
-        expected = get_token.TokenResult(BASE, "client-token", MINTED, "client-credentials")
         with self.env(base=BASE, SIGMA_CLI_PROFILE="from-file",
                       SIGMA_CLIENT_ID="id", SIGMA_CLIENT_SECRET="secret"), \
              mock.patch.object(get_token, "_NEUTRAL_ENV", path), \
-             mock.patch.object(get_token, "_mint_client_credentials", return_value=expected):
-            result, _err = self.mint()
-        self.assertEqual("client-credentials", result.auth_method)
+             mock.patch.object(get_token, "_mint_client_credentials") as client:
+            self.assertTrue(get_token._profile_is_explicit())
+            with self.assertRaisesRegex(get_token.TokenProviderError, "from-file"):
+                self.mint()
+            client.assert_not_called()
 
     def test_profile_differing_from_the_settings_file_value_still_pins(self):
         path = self.settings_file("export SIGMA_CLI_PROFILE='from-file'\n")
@@ -1163,9 +1162,7 @@ class SigmaCliShellFallbackTest(unittest.TestCase):
             handle.write(f"export SIGMA_CLI_PROFILE='{profile}'\n")
         return home
 
-    def test_sourced_file_only_profile_keeps_the_client_credentials_fallback(self):
-        # A plain shell ran `source ~/.sigma-migration/env`: the profile equals the
-        # file's value and carries no marker, so it is not explicit.
+    def test_explicit_profile_matching_settings_refuses_fallback(self):
         self.fake_curl()
         home = self.write_settings_profile("from-file")
         proc = self.run_script(
@@ -1175,7 +1172,7 @@ class SigmaCliShellFallbackTest(unittest.TestCase):
             SIGMA_CLIENT_ID="org-a-id", SIGMA_CLIENT_SECRET="org-a-secret",
         )
         self.assertNotEqual(0, proc.returncode)
-        self.assertNotIn("chosen explicitly", proc.stderr)
+        self.assertIn("chosen explicitly", proc.stderr)
 
     def test_profile_differing_from_the_settings_file_value_still_pins(self):
         self.fake_curl()

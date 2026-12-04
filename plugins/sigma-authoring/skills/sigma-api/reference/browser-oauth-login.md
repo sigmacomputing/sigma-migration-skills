@@ -141,23 +141,6 @@ mint a new one without another browser login. Store it—plus the `client_id` an
 `token_endpoint` needed to redeem it—in the OS keychain, never `auth.json` or
 another workspace file:
 
-```sh
-# macOS
-security add-generic-password -U -a "$USER" -s "sigma-api:refresh-token" -w "$REFRESH_TOKEN"
-# Linux (libsecret): secret-tool store --label="sigma-api refresh token" service sigma-api key refresh-token
-```
-
-To refresh (access token 401s), read the stored refresh token back and redeem it:
-
-```sh
-REFRESH_TOKEN=$(security find-generic-password -a "$USER" -s "sigma-api:refresh-token" -w)  # macOS
-
-REFRESHED=$(curl -sS -X POST "$TOKEN_URL" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "grant_type=refresh_token" \
-  --data-urlencode "refresh_token=$REFRESH_TOKEN" \
-  --data-urlencode "client_id=$CLIENT_ID")
-
-export SIGMA_API_TOKEN=$(printf '%s' "$REFRESHED" | jq -r '.access_token')
-# If the response carries a new refresh_token, overwrite the stored one — refresh tokens may rotate.
-```
+Use `scripts/browser-login.sh` to store the session. To refresh it, run
+`scripts/get-token.sh --auth-mode browser`. These commands handle token rotation
+and keep the refresh token out of command arguments.

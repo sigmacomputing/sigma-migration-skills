@@ -98,6 +98,8 @@ Dir.mktmpdir('pbi-extract-cache') do |dir|
   PbiExtractCache.const_set(:SAMPLE_ABOVE, 10)
   PbiExtractCache.send(:remove_const, :SAMPLE_BYTES)
   PbiExtractCache.const_set(:SAMPLE_BYTES, 16)
+  pbix_input = PbiExtractCache.fingerprint(pbix: big, tmsl: nil, pbir: nil, name: 'test', scripts_dir: SCRIPTS)
+  check(pbix_input['inputs']['pbix'] == full, 'large PBIX fingerprints cover the whole file')
   sampled = PbiExtractCache.file_digest(big)
   check(full.start_with?('sha256:') && sampled.start_with?('sampled-sha256:') && sampled.include?(':200:'), "above the threshold the digest is head+tail+size+mtime (#{sampled[0, 40]}...)")
   File.binwrite(big, 'a' * 100 + 'b' * 99 + 'c')
@@ -131,7 +133,7 @@ Dir.mktmpdir('pbi-extract-cache') do |dir|
   d = PbiExtractCache.decide(work, fp_pbix.call)
   check(!d['reuse'] && d['reason'].include?('changed'), 'changed input -> extract')
   d = PbiExtractCache.decide(work, fp_pbix.call, forced: true)
-  check(d['reuse'] && d['mode'] == 'forced' && d['reason'].include?('DIFFERS'), '--reuse-extract reuses despite a changed input, and says so')
+  check(!d['reuse'], 'changed PBIX permissions must be read again even with --reuse-extract')
   File.binwrite(pbix, 'pbix-bytes-v1')
 
   d = PbiExtractCache.decide(work, cur, disabled: true)
@@ -145,7 +147,7 @@ Dir.mktmpdir('pbi-extract-cache') do |dir|
   PbiExtractCache.clear(work)
   check(PbiExtractCache.recorded(work).nil?, 'clear() drops the fingerprint')
   d = PbiExtractCache.decide(work, cur, forced: true)
-  check(d['reuse'] && d['reason'].include?('no input fingerprint recorded'), '--reuse-extract with files present but no fingerprint reuses (the user asked)')
+  check(!d['reuse'], 'a PBIX cache from an unverified extractor must be rebuilt')
 
   puts "\n5. the Fabric route needs only signals.json"
   fab_work = File.join(dir, 'fab')

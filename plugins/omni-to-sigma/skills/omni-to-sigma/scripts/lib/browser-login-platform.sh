@@ -107,3 +107,8 @@ sigma_wait_for_callback_file() {
   rm -f "$path"
   return 1
 }
+
+# Keep the password in a pipe. The native keychain receives the bytes in process.
+sigma_store_macos_item() {
+  printf '%s' "$2" | python3 -I "$SCRIPT_DIR/get_token.py" --store-macos-item "$1"
+}

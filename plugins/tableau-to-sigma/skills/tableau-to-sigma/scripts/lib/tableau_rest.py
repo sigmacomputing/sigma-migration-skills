@@ -57,27 +57,14 @@ _SIGMA_PINNED_KEYS = frozenset(
 )
 
 
-def _settings_file_profile(path):
-    """The SIGMA_CLI_PROFILE value in the settings file ("" if none): only that
-    key, same line/quote rules as the loader, last assignment wins (as when the
-    file is sourced)."""
-    value = ""
-    try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                m = _NEUTRAL_LINE.match(line.rstrip("\n"))
-                if not m or m.group(1) != "SIGMA_CLI_PROFILE":
-                    continue
-                raw = m.group(2).strip()
-                if len(raw) >= 2 and (
-                    (raw.startswith("'") and raw.endswith("'"))
-                    or (raw.startswith('"') and raw.endswith('"'))
-                ):
-                    raw = raw[1:-1]
-                value = raw.strip()
-    except OSError:
-        return ""
-    return value
+_AUTH_SETTINGS = {
+    "SIGMA_BASE_URL", "SIGMA_API_TOKEN", "SIGMA_AUTH_MODE",
+    "SIGMA_CLIENT_ID", "SIGMA_CLIENT_SECRET", "SIGMA_CLI_PROFILE",
+    "SIGMA_CONNECTION_ID", "SIGMA_TOKEN_MINTED_AT", "SIGMA_AUTH_METHOD",
+    "TABLEAU_SERVER_URL", "TABLEAU_PAT_NAME", "TABLEAU_PAT_SECRET",
+    "TABLEAU_SITE_CONTENT_URL", "TABLEAU_API_VERSION", "TABLEAU_AUTH_TOKEN",
+    "TABLEAU_SITE_ID",
+}
 
 
 def _load_neutral_env(env=None):
@@ -92,8 +79,6 @@ def _load_neutral_env(env=None):
     pinned = (
         bool(profile)
         and profile != (env.get("SIGMA_CLI_PROFILE_FROM_FILE") or "").strip()
-        # a plain shell that sourced the file has the file's own profile, unmarked
-        and profile != _settings_file_profile(NEUTRAL_ENV)
     )
     with open(NEUTRAL_ENV, encoding="utf-8") as fh:
         for line in fh:
@@ -101,6 +86,8 @@ def _load_neutral_env(env=None):
             if not m:
                 continue
             key, raw = m.group(1), m.group(2).strip()
+            if key not in _AUTH_SETTINGS:
+                continue
             if pinned and key in _SIGMA_PINNED_KEYS:
                 continue
             if len(raw) >= 2 and (

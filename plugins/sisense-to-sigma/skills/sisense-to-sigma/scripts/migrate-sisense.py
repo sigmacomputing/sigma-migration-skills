@@ -72,17 +72,19 @@ def load_local_env():
     env_file = Path("~/.sigma-migration/env").expanduser()
     if not env_file.is_file():
         return
-    profile = (os.environ.get("SIGMA_CLI_PROFILE") or "").strip()
-    pinned = (
-        bool(profile)
-        and profile != (os.environ.get("SIGMA_CLI_PROFILE_FROM_FILE") or "").strip()
-        and profile != sigma_rest._settings_file_profile(env_file)
-    )
+    pinned = sigma_rest.profile_is_explicit()
+    local_settings = {
+        "SISENSE_URL", "SISENSE_BASE_URL", "SISENSE_API_TOKEN", "SISENSE_TARGET_DATABASE",
+        "SISENSE_TARGET_SCHEMA", "SISENSE_EMAIL", "SISENSE_PASSWORD",
+        "SIGMA_FOLDER_ID", "SIGMA_WRITE_CONNECTION_ID",
+    }
     for line in env_file.read_text(encoding="utf-8").splitlines():
         match = re.match(r"\s*export\s+(\w+)=['\"]?([^'\"]+)", line)
         if not match:
             continue
         key, value = match.group(1), match.group(2)
+        if key not in local_settings and key not in sigma_rest._AUTH_SETTINGS:
+            continue
         if pinned and key in sigma_rest._PROFILE_PINNED_KEYS:
             continue
         if not os.environ.get(key):

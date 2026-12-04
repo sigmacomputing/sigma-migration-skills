@@ -71,12 +71,7 @@ class LightdashRestTest < Minitest::Test
     refute_includes LightdashRest::Client.from_env(env).inspect, KEY
   end
 
-  def test_warns_on_plain_http_to_a_remote_host_only
-    [['http://ld.example.com', true], ['http://localhost:8080', false], ['http://127.0.0.1:8080', false],
-     ['https://ld.example.com', false]].each do |url, warns|
-      _o, err = capture_io { LightdashRest::Client.new(base_url: url, api_key: KEY) }
-      assert_equal warns, err.include?('plain http://'), url
-      refute_includes err, KEY
-    end
+  def test_requires_https_for_remote_hosts
+    assert_raises(LightdashRest::Error) { LightdashRest::Client.new(base_url: 'http://ld.example.com', api_key: KEY) }
   end
 end

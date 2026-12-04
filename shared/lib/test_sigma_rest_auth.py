@@ -38,6 +38,17 @@ class SigmaRestDualAuthTest(unittest.TestCase):
         sigma_rest._refresh_inflight = False
         sigma_rest._validated_bases.clear()
 
+    def test_base_url_rejects_remote_destination_for_direct_callers(self):
+        os.environ["SIGMA_BASE_URL"] = "https://example.org"
+        with self.assertRaises(SystemExit):
+            sigma_rest.base_url()
+
+    def test_redirects_require_the_original_origin(self):
+        redirect = sigma_rest._SameOriginRedirect()
+        req = sigma_rest.urllib.request.Request(BASE + "/first")
+        self.assertIsNone(redirect.redirect_request(req, None, 302, "Found", {}, "https://example.org/next"))
+        self.assertEqual(BASE + "/next", redirect.redirect_request(req, None, 302, "Found", {}, BASE + "/next").full_url)
+
     def test_unknown_age_caller_token_waits_for_401_then_refreshes_without_client_id(self):
         responses = [
             sigma_rest._Resp(401, "unauthorized"),
@@ -392,7 +403,7 @@ class SigmaRestExplicitProfileTest(unittest.TestCase):
         "export SIGMA_CLIENT_ID='org-a-id'\n"
         "export SIGMA_CLIENT_SECRET='org-a-secret'\n"
         "export SIGMA_AUTH_MODE='client-credentials'\n"
-        "export OTHER_SETTING='kept'\n"
+        "export SIGMA_CONNECTION_ID='kept'\n"
     )
 
     def setUp(self):
@@ -416,7 +427,7 @@ class SigmaRestExplicitProfileTest(unittest.TestCase):
         for key in ("SIGMA_BASE_URL", "SIGMA_CLIENT_ID", "SIGMA_CLIENT_SECRET",
                     "SIGMA_AUTH_MODE"):
             self.assertNotIn(key, loaded)
-        self.assertEqual("kept", loaded["OTHER_SETTING"])
+        self.assertEqual("kept", loaded["SIGMA_CONNECTION_ID"])
         self.assertEqual("work (1)", loaded["SIGMA_CLI_PROFILE"])
 
     def test_no_profile_loads_the_settings_file_as_before(self):
@@ -444,12 +455,12 @@ class SigmaRestExplicitProfileTest(unittest.TestCase):
                            SIGMA_CLI_PROFILE_FROM_FILE="from-file")
         self.assertEqual(self.ORG_A, loaded["SIGMA_BASE_URL"])
 
-    def test_sourced_file_only_profile_without_marker_is_not_explicit(self):
+    def test_sourced_file_only_profile_without_marker_pins_the_profile(self):
         # `source ~/.sigma-migration/env`: the file's profile, no FROM_FILE marker.
         with open(self.settings, "a", encoding="utf-8") as handle:
             handle.write("export SIGMA_CLI_PROFILE='from-file'\n")
         loaded = self.load(SIGMA_CLI_PROFILE="from-file")
-        self.assertEqual(self.ORG_A, loaded["SIGMA_BASE_URL"])
+        self.assertNotIn("SIGMA_BASE_URL", loaded)
         loaded = self.load(SIGMA_CLI_PROFILE="work (1)")
         self.assertNotIn("SIGMA_BASE_URL", loaded)
 

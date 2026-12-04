@@ -179,9 +179,9 @@ class TableauExplicitProfileTest < Minitest::Test
     assert_equal '', got['SIGMA_CLIENT_ID']
   end
 
-  def test_sourced_file_only_profile_without_marker_is_not_explicit
+  def test_sourced_file_only_profile_without_marker_pins_the_profile
     settings = SETTINGS + "export SIGMA_CLI_PROFILE='from-file'\n"
-    assert_equal 'org-a-id', loaded(settings, 'SIGMA_CLI_PROFILE' => 'from-file')['SIGMA_CLIENT_ID']
+    assert_equal '', loaded(settings, 'SIGMA_CLI_PROFILE' => 'from-file')['SIGMA_CLIENT_ID']
     assert_equal '', loaded(settings, 'SIGMA_CLI_PROFILE' => 'work (1)')['SIGMA_CLIENT_ID']
   end
 

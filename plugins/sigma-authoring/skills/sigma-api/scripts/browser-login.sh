@@ -301,18 +301,18 @@ fi
 [ "$RET_STATE" = "$STATE" ] || { echo "Error: state mismatch (possible CSRF) — aborting." >&2; exit 1; }
 
 # --- E. Exchange the authorization code for tokens. ---
-TOKENS=$(curl -sS --proto '=https' -X POST "$TOKEN_URL" \
+TOKENS=$(printf '%s\0%s' "$CODE" "$VERIFIER" |
+  jq -Rsj 'split("\u0000") | "code=" + (.[0] | @uri) + "&code_verifier=" + (.[1] | @uri)' |
+  curl -sS --proto '=https' -X POST "$TOKEN_URL" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   --data-urlencode "grant_type=authorization_code" \
-  --data-urlencode "code=$CODE" \
+  --data-binary @- \
   --data-urlencode "redirect_uri=$REDIRECT_URI" \
-  --data-urlencode "code_verifier=$VERIFIER" \
   --data-urlencode "client_id=$CLIENT_ID")
 ACCESS=$(printf '%s' "$TOKENS" | jq -r '.access_token // empty')
 REFRESH=$(printf '%s' "$TOKENS" | jq -r '.refresh_token // empty')
 if [ -z "$ACCESS" ]; then
-  echo "Error: token exchange failed:" >&2
-  printf '%s\n' "$TOKENS" | jq . >&2 2>/dev/null || printf '%s\n' "$TOKENS" >&2
+  echo "Error: the token exchange did not return an access token." >&2
   exit 1
 fi
 
@@ -335,12 +335,12 @@ CACHE_EXPIRY=$(( NOW + EXPIRES_IN - 60 ))
 # --- access token with expiry as the final cache-commit key. ---
 if [ -n "$REFRESH" ]; then
   if command -v security >/dev/null 2>&1; then
-    if security add-generic-password -U -a "$USER" -s "sigma-api:client-id" -w "$CLIENT_ID" >/dev/null 2>&1 &&
-       security add-generic-password -U -a "$USER" -s "sigma-api:token-url" -w "$TOKEN_URL" >/dev/null 2>&1 &&
-       security add-generic-password -U -a "$USER" -s "sigma-api:refresh-token" -w "$REFRESH" >/dev/null 2>&1; then
-      if security add-generic-password -U -a "$USER" -s "sigma-api:access-token" -w "$ACCESS" >/dev/null 2>&1 &&
-         security add-generic-password -U -a "$USER" -s "sigma-api:access-minted-at" -w "$MINTED_AT" >/dev/null 2>&1; then
-        security add-generic-password -U -a "$USER" -s "sigma-api:access-expiry" -w "$CACHE_EXPIRY" >/dev/null 2>&1 || true
+    if sigma_store_macos_item "client-id" "$CLIENT_ID" >/dev/null 2>&1 &&
+       sigma_store_macos_item "token-url" "$TOKEN_URL" >/dev/null 2>&1 &&
+       sigma_store_macos_item "refresh-token" "$REFRESH" >/dev/null 2>&1; then
+      if sigma_store_macos_item "access-token" "$ACCESS" >/dev/null 2>&1 &&
+         sigma_store_macos_item "access-minted-at" "$MINTED_AT" >/dev/null 2>&1; then
+        sigma_store_macos_item "access-expiry" "$CACHE_EXPIRY" >/dev/null 2>&1 || true
       fi
       log "Stored refresh token in the macOS keychain (service 'sigma-api:refresh-token')."
     else
