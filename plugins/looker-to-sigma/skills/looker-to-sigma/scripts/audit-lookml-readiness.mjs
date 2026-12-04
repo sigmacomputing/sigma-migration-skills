@@ -151,6 +151,14 @@ function candidateNames(f) {
   }
   return [...new Set(out.map(norm).filter(Boolean))];
 }
+// Element keys a view's output may sit under: the converter names a view's
+// element `view.label || display(viewName)`, so a labelled view's fields are
+// emitted under the label, not the view name.
+function elementKeys(view, viewName) {
+  const out = [norm(display(viewName))];
+  if (view?.label && typeof view.label === "string") out.push(norm(view.label));
+  return [...new Set(out.filter(Boolean))];
+}
 
 function stableWarnings(warnings) {
   const seen = new Set();
@@ -233,8 +241,8 @@ async function main() {
   const unknownAccepted = [...acceptSet].filter(x => !known.has(x));
   if (unknownAccepted.length) throw new Error(`--accept-omitted names unknown field(s): ${unknownAccepted.join(", ")} (use VIEW.FIELD)`);
   const fieldRows = sourceFields.map(f => {
-    const viewOutput = emittedByView.get(norm(display(f.view)));
-    const matched = candidateNames(f).find(c => viewOutput?.has(c));
+    const outputs = elementKeys(views.get(f.view), f.view).map(k => emittedByView.get(k)).filter(Boolean);
+    const matched = candidateNames(f).find(c => outputs.some(o => o.has(c)));
     const hit = Boolean(matched);
     const dep = deps.get(`${f.view}.${f.name}`);
     let mapping = hit ? "exact" : "omitted";
@@ -313,7 +321,7 @@ async function main() {
   const formulaRows = sourceFields.filter(f => f.sql || f.kind === "measure").map(f => {
     const census = fieldRows.find(x => x.view === f.view && x.field === f.name);
     return { view: f.view, field: f.name, kind: f.kind, sourceFormula: f.sql || null,
-      sigmaFormula: candidateNames(f).map(c => emittedFormula.get(`${norm(display(f.view))}:${c}`))
+      sigmaFormula: elementKeys(views.get(f.view), f.view).flatMap(k => candidateNames(f).map(c => emittedFormula.get(`${k}:${c}`)))
         .find(x => x !== undefined) ?? null, mapping: census.mapping,
       dependencies: refs(f.sql).sort(), dependencyDepth: census.dependencyDepth ?? 0,
       unresolvedReferences: census.unresolvedReferences || [],

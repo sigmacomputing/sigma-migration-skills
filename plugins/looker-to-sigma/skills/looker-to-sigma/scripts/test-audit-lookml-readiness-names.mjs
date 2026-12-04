@@ -45,6 +45,19 @@ const singleFrameAudit = await audit(singleFrame);
 assert.equal(singleFrameAudit.proc.status, 0, singleFrameAudit.proc.stderr);
 assert.equal(row(singleFrameAudit, "shipments", "shipped_date").mapping, "exact");
 
+// A labelled view: the converter names its element after `label:`, so every
+// field is emitted under the label, not the view name.
+const labelled = await mkdtemp(path.join(tmpdir(), "lookml-readiness-view-label-"));
+await cp(fixture, labelled, { recursive: true });
+const labelledShipments = path.join(labelled, "views/shipments.view.lkml");
+await writeFile(labelledShipments, (await readFile(labelledShipments, "utf8"))
+  .replace("view: shipments {", 'view: shipments {\n  label: "Freight Moves"'));
+const labelledAudit = await audit(labelled);
+assert.equal(labelledAudit.proc.status, 0, labelledAudit.proc.stderr + JSON.stringify(labelledAudit.readiness?.warnings));
+assert.equal(labelledAudit.readiness.summary.omitted, 0);
+assert.equal(row(labelledAudit, "shipments", "n").mapping, "exact");
+assert.equal(labelledAudit.formulas.find(x => x.field === "n").sigmaFormula, "Count()");
+
 // (2) a field the converter genuinely skips (a parameter ref with no default)
 // stays omitted and blocks. (A ${dimension} comparison is a field ref, not a
 // parameter: it converts — see test-lookml-calc-refs.mjs.)
