@@ -14,7 +14,15 @@ module OmniRest
   def base_url
     raw = ENV.fetch('OMNI_BASE_URL') { raise Error, 'OMNI_BASE_URL not set' }.to_s.strip
     raise Error, 'OMNI_BASE_URL is empty' if raw.empty?
-    raw.end_with?('/') ? raw.chomp('/') : raw
+    uri = URI.parse(raw)
+    loopback = %w[localhost 127.0.0.1 ::1].include?(uri.hostname)
+    local_http = uri.scheme == 'http' && loopback && ENV['OMNI_ALLOW_LOCAL_HTTP'] == '1'
+    unless uri.host && (uri.scheme == 'https' || local_http)
+      raise Error, 'OMNI_BASE_URL requires HTTPS. For a local test server, explicitly enable OMNI_ALLOW_LOCAL_HTTP=1.'
+    end
+    raw.chomp('/')
+  rescue URI::InvalidURIError
+    raise Error, 'OMNI_BASE_URL must be a valid HTTPS URL'
   end
 
   def token
