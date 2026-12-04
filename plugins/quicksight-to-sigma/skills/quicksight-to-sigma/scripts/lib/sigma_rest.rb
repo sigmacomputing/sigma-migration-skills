@@ -54,22 +54,18 @@ if ENV['SIGMA_CLIENT_ID'].nil? && File.exist?(_neutral_env)
   # "Explicit" = set by the caller, not copied from the file by an earlier loader
   # (that loader records the value it copied in SIGMA_CLI_PROFILE_FROM_FILE).
   _profile = ENV['SIGMA_CLI_PROFILE'].to_s.strip
-  # A plain shell that sourced the file has the file's own profile, unmarked: that
-  # is not explicit either. Only the one key is read (last assignment wins).
-  _file_profile = ''
-  File.foreach(_neutral_env, encoding: 'UTF-8') do |line|
-    next unless (fm = line.chomp.match(/\A\s*(?:export\s+)?SIGMA_CLI_PROFILE=(.*)\z/))
-    fraw = fm[1].strip
-    fraw = fraw[1..-2] if fraw.length >= 2 &&
-      ((fraw.start_with?("'") && fraw.end_with?("'")) || (fraw.start_with?('"') && fraw.end_with?('"')))
-    _file_profile = fraw.strip
-  end
-  _profile_pinned = !_profile.empty? && _profile != ENV['SIGMA_CLI_PROFILE_FROM_FILE'].to_s.strip &&
-                    _profile != _file_profile
+  _auth_settings = %w[
+    SIGMA_BASE_URL SIGMA_API_TOKEN SIGMA_AUTH_MODE SIGMA_CLIENT_ID
+    SIGMA_CLIENT_SECRET SIGMA_CLI_PROFILE SIGMA_CONNECTION_ID SIGMA_TOKEN_MINTED_AT
+    SIGMA_AUTH_METHOD TABLEAU_SERVER_URL TABLEAU_PAT_NAME TABLEAU_PAT_SECRET
+    TABLEAU_SITE_CONTENT_URL TABLEAU_API_VERSION TABLEAU_AUTH_TOKEN TABLEAU_SITE_ID
+  ].freeze
+  _profile_pinned = !_profile.empty? && _profile != ENV['SIGMA_CLI_PROFILE_FROM_FILE'].to_s.strip
   _pinned_keys = %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_API_TOKEN SIGMA_AUTH_MODE].freeze
   File.foreach(_neutral_env, encoding: 'UTF-8') do |line|
     next unless (m = line.chomp.match(/\A\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=(.*)\z/))
     key, raw = m[1], m[2].strip
+    next unless _auth_settings.include?(key)
     next if _profile_pinned && _pinned_keys.include?(key)
     raw = raw[1..-2] if raw.length >= 2 &&
       ((raw.start_with?("'") && raw.end_with?("'")) || (raw.start_with?('"') && raw.end_with?('"')))
@@ -136,10 +132,16 @@ module Sigma
   # CLI's token could change identity.
   def base_url
     value = ENV['SIGMA_BASE_URL']
-    return value unless value.nil? || value.empty?
+    unless value.nil? || value.empty?
+      Sigma.validate_base_url!(value)
+      return value
+    end
     @base_mutex.synchronize do
       value = ENV['SIGMA_BASE_URL']
-      return value unless value.nil? || value.empty?
+      unless value.nil? || value.empty?
+        Sigma.validate_base_url!(value)
+        return value
+      end
       raise Error, 'SIGMA_BASE_URL not set' unless ENV['SIGMA_API_TOKEN'].to_s.empty?
       refresh_token! # stores the provider-reported base URL, validated
       value = ENV['SIGMA_BASE_URL']
@@ -160,6 +162,7 @@ module Sigma
       warn "WARNING: SIGMA_ALLOW_INSECURE_BASE_URL=1 — skipping SIGMA_BASE_URL validation (#{base})"; return
     end
     u = (URI.parse(base) rescue nil); host = u&.host&.downcase
+    abort 'FATAL: refusing ambiguous SIGMA_BASE_URL authority' if u&.userinfo || base.to_s.include?('\\')
     abort "FATAL: SIGMA_BASE_URL must use https:// (got '#{base}') — refusing to send Sigma credentials." unless u&.scheme == 'https'
     abort "FATAL: SIGMA_BASE_URL host '#{host}' is not a sigmacomputing.com host — refusing to send Sigma credentials. Set SIGMA_ALLOW_INSECURE_BASE_URL=1 to override." unless host == 'sigmacomputing.com' || host&.end_with?('.sigmacomputing.com')
   end

@@ -55,10 +55,9 @@ the settings file's `SIGMA_BASE_URL`, client credentials, `SIGMA_API_TOKEN` and
 `SIGMA_AUTH_MODE` are ignored, the browser keychain is skipped, and `auto` never
 falls back to another source - a CLI failure (including a host mismatch with an
 explicit `SIGMA_BASE_URL`) is an error naming the profile and both hosts. Profile
-names may contain parentheses, e.g. `work (1)`. A profile copied in from the
-settings file (recorded in `SIGMA_CLI_PROFILE_FROM_FILE`), or equal to the
-settings file's own `SIGMA_CLI_PROFILE` (e.g. after `source
-~/.sigma-migration/env`), is not explicit. An
+names may contain parentheses, e.g. `work (1)`. A profile that the settings loader marks with
+`SIGMA_CLI_PROFILE_FROM_FILE` uses the normal fallback order. If you export a
+profile yourself, it pins the organization even when its name matches the saved profile. An
 `auth.json` in `SIGMA_WORKDIR` or the cwd is still read first and wins over the
 profile. Later bootstrap/doctor runs reuse a keychain session without a
 browser round-trip. Doctor records the method it found as `sigma_auth_method`

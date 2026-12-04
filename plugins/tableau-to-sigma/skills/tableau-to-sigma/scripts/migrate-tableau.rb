@@ -852,7 +852,7 @@ _neutral_env = File.expand_path('~/.sigma-migration/env')
 # file's org keys, so refilling them here would put another org's host and client
 # credentials back. Leave them empty; Sigma.auth_token / Sigma.base_url below
 # resolve the host from the CLI profile.
-_pinned = SigmaProfilePin.pinned?(ENV, _neutral_env)
+_pinned = SigmaProfilePin.pinned?
 if File.exist?(_neutral_env) && !_pinned
   File.foreach(_neutral_env, encoding: 'UTF-8') do |line|
     next unless (m = line.chomp.match(/\A\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=(.*)\z/))

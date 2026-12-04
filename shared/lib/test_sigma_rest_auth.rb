@@ -408,9 +408,9 @@ class SigmaRestExplicitProfileTest < Minitest::Test
     export SIGMA_CLIENT_ID='org-a-id'
     export SIGMA_CLIENT_SECRET='org-a-secret'
     export SIGMA_AUTH_MODE='client-credentials'
-    export OTHER_SETTING='kept'
+    export SIGMA_CONNECTION_ID='kept'
   ENVFILE
-  KEYS = %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_AUTH_MODE OTHER_SETTING
+  KEYS = %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_AUTH_MODE SIGMA_CONNECTION_ID
             SIGMA_CLI_PROFILE SIGMA_CLI_PROFILE_FROM_FILE].freeze
   LIB = File.expand_path('sigma_rest.rb', __dir__)
 
@@ -442,7 +442,7 @@ class SigmaRestExplicitProfileTest < Minitest::Test
       %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_AUTH_MODE].each do |key|
         assert_equal '', got[key], key
       end
-      assert_equal 'kept', got['OTHER_SETTING']
+      assert_equal 'kept', got['SIGMA_CONNECTION_ID']
       assert_equal 'work (1)', got['SIGMA_CLI_PROFILE']
     end
   end
@@ -473,10 +473,10 @@ class SigmaRestExplicitProfileTest < Minitest::Test
     end
   end
 
-  def test_sourced_file_only_profile_without_marker_is_not_explicit
+  def test_sourced_file_only_profile_without_marker_pins_the_profile
     with_home(SETTINGS + "export SIGMA_CLI_PROFILE='from-file'\n") do |home|
       got = loaded_env(home, 'SIGMA_CLI_PROFILE' => 'from-file')
-      assert_equal 'https://api.sigmacomputing.com', got['SIGMA_BASE_URL']
+      assert_equal '', got['SIGMA_BASE_URL']
       got = loaded_env(home, 'SIGMA_CLI_PROFILE' => 'work (1)')
       assert_equal '', got['SIGMA_BASE_URL']
     end

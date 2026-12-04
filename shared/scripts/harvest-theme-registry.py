@@ -44,6 +44,8 @@ def api(base, path, accept_json=True, retries=5):
     # Sigma sits behind Cloudflare and returns 429 (CF error 1015) when workbook GETs
     # are fired too fast — back off and retry so a full harvest doesn't silently
     # drop workbooks. Honors Retry-After when present.
+    sigma_rest.validate_base_url(base)
+    opener = urllib.request.build_opener(sigma_rest._SameOriginRedirect())
     delay = 1.0
     rate_retries = 0
     auth_retried = False
@@ -52,7 +54,7 @@ def api(base, path, accept_json=True, retries=5):
         req.add_header("Authorization", f"Bearer {sigma_rest.auth_token()}")
         req.add_header("Accept", "application/json")  # GET may return YAML without this
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with opener.open(req, timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 401 and not auth_retried:
@@ -69,7 +71,8 @@ def api(base, path, accept_json=True, retries=5):
 
 
 def get_token(env):
-    os.environ.update(env)
+    allowed = {"SIGMA_BASE_URL", "SIGMA_CLIENT_ID", "SIGMA_CLIENT_SECRET", "SIGMA_AUTH_MODE", "SIGMA_CLI_PROFILE"}
+    os.environ.update({key: value for key, value in env.items() if key in allowed})
     return sigma_rest.refresh_token()
 
 

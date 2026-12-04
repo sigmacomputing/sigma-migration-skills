@@ -94,11 +94,11 @@ def main():
     # that pattern is usually the workbook's own content — run the bisect
     # playbook (refs/layout-visual-qa.md) before blaming the service.
     export_url = f"{base}/v2/workbooks/{a.workbook}/export"
-    r = requests.post(export_url, headers=h, json=body, timeout=60)
+    r = requests.post(export_url, headers=h, json=body, timeout=60, allow_redirects=False)
     if r.status_code == 401:
         tok = refreshed_token()
         h["Authorization"] = f"Bearer {tok}"
-        r = requests.post(export_url, headers=h, json=body, timeout=60)
+        r = requests.post(export_url, headers=h, json=body, timeout=60, allow_redirects=False)
     if r.status_code != 200: sys.exit(f"export POST {r.status_code}: {r.text[:300]}")
     qid = r.json()["queryId"]
     dl = f"{base}/v2/query/{qid}/download"
@@ -106,16 +106,18 @@ def main():
     poll_auth_retried = False
     for i in range(60):
         try:
-            g = requests.get(dl, headers={"Authorization": f"Bearer {tok}"}, timeout=60)
+            g = requests.get(dl, headers={"Authorization": f"Bearer {tok}"}, timeout=60, allow_redirects=False)
         except requests.exceptions.Timeout:
             time.sleep(3); continue
         if g.status_code == 401 and not poll_auth_retried:
             tok = refreshed_token()
             poll_auth_retried = True
             try:
-                g = requests.get(dl, headers={"Authorization": f"Bearer {tok}"}, timeout=60)
+                g = requests.get(dl, headers={"Authorization": f"Bearer {tok}"}, timeout=60, allow_redirects=False)
             except requests.exceptions.Timeout:
                 time.sleep(3); continue
+        if 300 <= g.status_code < 400:
+            sys.exit(f"export download refused an HTTP {g.status_code} redirect")
         ct = g.headers.get("Content-Type", "")
         if g.status_code == 200 and ("image" in ct or g.content[:8] == b"\x89PNG\r\n\x1a\n"):
             open(a.out, "wb").write(g.content)
