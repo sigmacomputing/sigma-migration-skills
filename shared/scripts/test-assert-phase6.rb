@@ -434,7 +434,8 @@ Dir.mktmpdir('domo-p6') do |dir|
   rescue StandardError
     nil
   end
-  env = { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token' }
+  env = { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token',
+          'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' } # loopback stub
   system(env, 'ruby', GATE, '--workdir', dir,
          '--skip-layout-check', 'stub server serves only gate 3',
          '--skip-visual-comparison', 'verifier: pre-verified',
@@ -466,7 +467,8 @@ Dir.mktmpdir('domo-p6') do |dir|
   rescue StandardError
     nil
   end
-  env = { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token' }
+  env = { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token',
+          'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' } # loopback stub
   system(env, 'ruby', GATE, '--workdir', dir,
          '--skip-layout-check', 'stub server serves only gate 3',
          '--skip-visual-comparison', 'verifier: pre-verified',

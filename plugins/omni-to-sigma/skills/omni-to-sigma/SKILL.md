@@ -25,8 +25,11 @@ End-to-end live orchestrator (sequences C2 → C9 and aborts on the first gate f
 
 ```bash
 ruby scripts/migrate-omni.rb --document <doc-id> \
-  --connection-id <uuid> --folder-id <uuid> --workdir <dir>
+  --connection-id <uuid> --folder-id <uuid> --workdir <dir> \
+  [--verified-access '<what you checked>']
 ```
+
+`--verified-access` is required when the model has access rules (see Security).
 
 ## Phase 0 — Assess (C1)
 
@@ -126,6 +129,12 @@ connection is the same one Omni uses). A migration is not done until parity
 is green.
 
 ## Security: RLS / CLS (C9)
+
+Use HTTPS for `OMNI_BASE_URL`. For a loopback test server, set `OMNI_ALLOW_LOCAL_HTTP=1`.
+
+If the source has access rules, the orchestrator writes the plan and stops before posting.
+Test the equivalent warehouse policy or selected existing data model as a restricted user.
+Pass `--verified-access NOTE` with the verification result to continue.
 
 ```bash
 ruby scripts/detect-rls.rb --model-dir <dir> --out rls.json

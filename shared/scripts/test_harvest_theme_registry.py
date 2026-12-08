@@ -27,13 +27,23 @@ class FakeResponse(io.BytesIO):
 
 class HarvestThemeRegistryAuthTest(unittest.TestCase):
     def test_get_token_uses_shared_dual_mode_provider(self):
-        env = {"SIGMA_BASE_URL": "https://api.us-a.aws.sigmacomputing.com"}
+        env = {"SIGMA_BASE_URL": "https://api.us-a.aws.sigmacomputing.com", "SIGMA_TOKEN_PROVIDER": "unused"}
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
             harvest.sigma_rest, "refresh_token", return_value="browser-token"
         ) as refresh:
             self.assertEqual("browser-token", harvest.get_token(env))
             refresh.assert_called_once_with()
+            self.assertNotIn("SIGMA_TOKEN_PROVIDER", os.environ)
             self.assertEqual(env["SIGMA_BASE_URL"], os.environ["SIGMA_BASE_URL"])
+
+    def test_explicit_profile_keeps_its_host_and_credentials(self):
+        settings = {"SIGMA_CLI_PROFILE": "saved", "SIGMA_BASE_URL": "https://api.sigmacomputing.com"}
+        with mock.patch.dict(os.environ, {"SIGMA_CLI_PROFILE": "selected"}, clear=True), mock.patch.object(
+            harvest.sigma_rest, "refresh_token", return_value="selected-token"
+        ):
+            self.assertEqual("selected-token", harvest.get_token(settings))
+            self.assertEqual("selected", os.environ["SIGMA_CLI_PROFILE"])
+            self.assertNotIn("SIGMA_BASE_URL", os.environ)
 
     def test_api_refreshes_once_on_401_and_preserves_429_retry(self):
         tokens = ["expired-token"]
@@ -63,11 +73,11 @@ class HarvestThemeRegistryAuthTest(unittest.TestCase):
         ), mock.patch.object(
             harvest.sigma_rest, "refresh_token", side_effect=fake_refresh
         ) as refresh, mock.patch.object(
-            harvest.urllib.request, "urlopen", side_effect=fake_urlopen
+            harvest.urllib.request, "build_opener", return_value=mock.Mock(open=fake_urlopen)
         ), mock.patch.object(
             harvest.time, "sleep", side_effect=lambda seconds: sleeps.append(seconds)
         ):
-            result = harvest.api("https://sigma", "/x")
+            result = harvest.api("https://api.sigmacomputing.com", "/x")
 
         self.assertEqual({"ok": True}, result)
         self.assertEqual(

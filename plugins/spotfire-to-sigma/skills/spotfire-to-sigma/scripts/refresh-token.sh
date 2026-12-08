@@ -19,6 +19,8 @@
 #   eval "$(./refresh-token.sh)"
 
 set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/browser-login-platform.sh"
 
 for bin in curl jq; do
   command -v "$bin" >/dev/null 2>&1 || { echo "Error: $bin is required" >&2; exit 1; }
@@ -31,6 +33,9 @@ log() { printf '%s\n' "$*" >&2; }
 # --- libsecret attributes service=sigma-api key=<name>. ---
 if command -v security >/dev/null 2>&1; then
   KC=macos
+  if command -v python3 >/dev/null; then
+    exec python3 -I "$SCRIPT_DIR/get_token.py" --refresh-browser-session --print-export
+  fi
 elif command -v secret-tool >/dev/null 2>&1; then
   KC=libsecret
 else
@@ -46,7 +51,7 @@ kc_get() { # kc_get <name>
 }
 kc_set() { # kc_set <name> <value>
   case "$KC" in
-    macos)     security add-generic-password -U -a "$USER" -s "sigma-api:$1" -w "$2" >/dev/null 2>&1 ;;
+    macos)     sigma_store_macos_item "$1" "$2" >/dev/null ;;
     libsecret) printf '%s' "$2" | secret-tool store --label="sigma-api $1" service sigma-api key "$1" >/dev/null 2>&1 ;;
   esac
 }
@@ -110,16 +115,19 @@ case "$TU_HOST" in
   *) echo "Error: stored token-url points at a non-Sigma host ($TU_HOST); refusing to use it." >&2; exit 1 ;;
 esac
 
-RESP=$(curl -sS --proto '=https' -X POST "$TOKEN_URL" \
+if [ "$KC" = macos ] && ! command -v python3 >/dev/null; then
+  echo "Error: Python 3 is required to store a rotated token in the macOS keychain." >&2
+  exit 1
+fi
+RESP=$(printf '%s' "$REFRESH" | curl -sS --proto '=https' -X POST "$TOKEN_URL" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   --data-urlencode "grant_type=refresh_token" \
-  --data-urlencode "refresh_token=$REFRESH" \
+  --data-urlencode 'refresh_token@-' \
   --data-urlencode "client_id=$CLIENT_ID")
 
 ACCESS=$(printf '%s' "$RESP" | jq -r '.access_token // empty')
 if [ -z "$ACCESS" ]; then
-  echo "Error: refresh failed (the saved refresh token may be revoked or expired — re-run browser-login.sh):" >&2
-  printf '%s\n' "$RESP" | jq . >&2 2>/dev/null || printf '%s\n' "$RESP" >&2
+  echo "Error: refresh failed$(sigma_oauth_error_suffix "$RESP") (the saved refresh token may be revoked or expired — re-run browser-login.sh)." >&2
   exit 1
 fi
 if ! [[ "$ACCESS" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then

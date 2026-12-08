@@ -310,7 +310,7 @@ Dir.mktmpdir do |t|
   ok('an explicit profile ignores settings-file-only client credentials in client-credentials mode',
      out.include?('Sigma authentication MISSING') && !out.include?('Sigma client credentials'))
 
-  # S1: a shell that sourced the file has the file's own profile, unmarked: not explicit.
+  # A matching profile without a loader marker is an explicit choice.
   cli_sourced_home = File.join(t, 'cli-sourced-home')
   FileUtils.mkdir_p(File.join(cli_sourced_home, '.sigma-migration'))
   File.write(File.join(cli_sourced_home, '.sigma-migration', 'env'),
@@ -319,8 +319,7 @@ Dir.mktmpdir do |t|
              "export SIGMA_CLIENT_ID='org-a-id'\nexport SIGMA_CLIENT_SECRET='org-a-secret'\n")
   st, out = run_bootstrap(cli_sourced_home, cli_path, '--check',
                           env: cli_env.merge('SIGMA_CLI_PROFILE' => 'from-file', 'FAKE_SIGMA_AUTH' => 'FAILED'))
-  ok('a sourced file-only profile (no marker) keeps the settings-file client-credentials fallback',
-     out.include?('Sigma client credentials') && !out.include?('Sigma authentication MISSING'))
+  ok('an explicit matching profile refuses settings-file fallback', out.include?('Sigma authentication MISSING'))
   st, out = run_bootstrap(cli_sourced_home, cli_path, '--check',
                           env: cli_env.merge('SIGMA_CLI_PROFILE' => 'work (1)', 'FAKE_SIGMA_AUTH' => 'FAILED'))
   ok('a profile differing from the settings file value is explicit',

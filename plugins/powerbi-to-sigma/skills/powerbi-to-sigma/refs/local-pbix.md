@@ -1,5 +1,11 @@
 # Fully-local `.pbix` → Sigma (no Fabric, no tenant)
 
+Local extraction requires a PBIX reader that exposes both row-level and object-level permissions.
+If the reader cannot verify permissions or finds object-level rules, the run stops.
+Use the authoritative semantic model with `--tmsl` and review its access rules.
+A cached extraction must match the current input and extractor, including when you pass `--reuse-extract`.
+
+
 When the user has only a local `.pbix` file on disk — not published to Power BI
 Service / Fabric — you do **not** need the device-code CONNECT/EXTRACT flow. The
 orchestrator extracts both halves locally:
@@ -167,7 +173,8 @@ Detection:
 
 ## pbixray install (the one fragile dependency)
 
-Try `python -m pip install pbixray` in the selected interpreter first. Compatible
+Try `python -m pip install 'pbixray>=0.15.0'` in the selected interpreter first.
+**pbixray 0.15.0 is the minimum** (first release exposing `rls` and `ols`; 0.13.x and older stop with an upgrade message). Compatible
 wheels are now available for some environments: CPython 3.14 on macOS arm64 was
 tested with pbixray 0.15.5, xpress9 0.3.9 and xmhuffman 0.3.2. A universal
 "must build from source" requirement is no longer accurate. The recipe below is

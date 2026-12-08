@@ -59,7 +59,9 @@ Dir.mktmpdir do |work|
   # ONLY from <WORK>/auth.json.
   # Token-age and route keys are scrubbed too: a shell that ran browser-login.sh
   # exports SIGMA_TOKEN_MINTED_AT, which would make auth.json's token look stale.
-  scrub = { 'SIGMA_API_TOKEN' => nil, 'SIGMA_BASE_URL' => nil,
+  # auth.json points at a loopback stub, which the shared client refuses without the opt-in.
+  scrub = { 'SIGMA_ALLOW_INSECURE_BASE_URL' => '1',
+            'SIGMA_API_TOKEN' => nil, 'SIGMA_BASE_URL' => nil,
             'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil,
             'SIGMA_TOKEN_MINTED_AT' => nil, 'SIGMA_AUTH_METHOD' => nil,
             'SIGMA_TOKEN_PROVIDER' => nil, 'SIGMA_AUTH_MODE' => nil,

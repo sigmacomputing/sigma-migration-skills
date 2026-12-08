@@ -69,7 +69,7 @@ Rerun with the same `--out` after fixing anything: Phase 0/1 extraction is cache
   - The scratch probe workbook is created once and looked up by its unique name after a 5xx/524 on create (never blindly re-created), then deleted.
   - A numeric 0/1 column the model types boolean is cast with `IFF(c IS NULL, NULL, c <> 0)` (Snowflake) or `(c <> 0)`; `TRY_TO_BOOLEAN` takes text only.
 - **`--stop-before-post`** creates nothing in Sigma on any path: build-new (after the DM spec validates), DM reuse (explicit or auto-picked) and the workbook phase. The only Sigma object it can touch is the `--probe-sources` scratch workbook, which is deleted.
-- **Extraction cache**: a fingerprint in `run-provenance.json` skips Phase 0/1 on reruns. `--reuse-extract` and `--no-reuse-extract` override it.
+- **Extraction cache**: a fingerprint in `run-provenance.json` skips Phase 0/1 on reruns. Use `--no-reuse-extract` to refresh it. The converter reads the entire local PBIX file to check its fingerprint. Local PBIX files require a matching fingerprint even with `--reuse-extract`.
 
 ### 3. The workbook is built for multi-page, slicer-heavy reports
 

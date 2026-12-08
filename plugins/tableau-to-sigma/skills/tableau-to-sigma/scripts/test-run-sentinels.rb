@@ -101,7 +101,8 @@ STUB_URL = "http://127.0.0.1:#{stub.config[:Port]}"
 at_exit { stub.shutdown }
 
 def run_gate(dir, *args)
-  Open3.capture3({ 'SIGMA_BASE_URL' => STUB_URL, 'SIGMA_API_TOKEN' => 'stub-token' },
+  Open3.capture3({ 'SIGMA_BASE_URL' => STUB_URL, 'SIGMA_API_TOKEN' => 'stub-token',
+                   'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' }, # loopback stub
                  RbConfig.ruby, GATE, '--workdir', dir, '--workbook-id', 'wb-test', *args)
 end
 

@@ -111,27 +111,22 @@ _PROFILE_PINNED_KEYS = frozenset(
 )
 
 
-def _settings_file_profile(path):
-    """The SIGMA_CLI_PROFILE value in the settings file ("" if none): only that
-    key, same line/quote rules as the loader, last assignment wins (as when the
-    file is sourced)."""
-    value = ""
-    try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                m = _NEUTRAL_LINE.match(line.rstrip("\n"))
-                if not m or m.group(1) != "SIGMA_CLI_PROFILE":
-                    continue
-                raw = m.group(2).strip()
-                if len(raw) >= 2 and (
-                    (raw.startswith("'") and raw.endswith("'"))
-                    or (raw.startswith('"') and raw.endswith('"'))
-                ):
-                    raw = raw[1:-1]
-                value = raw.strip()
-    except OSError:
-        return ""
-    return value
+_AUTH_SETTINGS = {
+    "SIGMA_BASE_URL", "SIGMA_API_TOKEN", "SIGMA_AUTH_MODE",
+    "SIGMA_CLIENT_ID", "SIGMA_CLIENT_SECRET", "SIGMA_CLI_PROFILE",
+    "SIGMA_CONNECTION_ID", "SIGMA_TOKEN_MINTED_AT", "SIGMA_AUTH_METHOD",
+    "SIGMA_FOLDER_ID", "SIGMA_WRITE_CONNECTION_ID", "TABLEAU_SERVER_URL", "TABLEAU_PAT_NAME", "TABLEAU_PAT_SECRET",
+    "TABLEAU_SITE_CONTENT_URL", "TABLEAU_API_VERSION", "TABLEAU_AUTH_TOKEN",
+    "TABLEAU_SITE_ID",
+}
+
+
+def profile_is_explicit(env=None):
+    """Only a profile marked by the settings loader can fall back to other credentials."""
+    if env is None:
+        env = os.environ
+    profile = (env.get("SIGMA_CLI_PROFILE") or "").strip()
+    return bool(profile) and profile != (env.get("SIGMA_CLI_PROFILE_FROM_FILE") or "").strip()
 
 
 def _load_neutral_env(env=None):
@@ -145,19 +140,15 @@ def _load_neutral_env(env=None):
         return
     # Explicit = set by the caller, not copied from the file by an earlier loader
     # (that loader records the value it copied in SIGMA_CLI_PROFILE_FROM_FILE).
-    profile = (env.get("SIGMA_CLI_PROFILE") or "").strip()
-    pinned = (
-        bool(profile)
-        and profile != (env.get("SIGMA_CLI_PROFILE_FROM_FILE") or "").strip()
-        # a plain shell that sourced the file has the file's own profile, unmarked
-        and profile != _settings_file_profile(NEUTRAL_ENV)
-    )
+    pinned = profile_is_explicit(env)
     with open(NEUTRAL_ENV, encoding="utf-8") as fh:
         for line in fh:
             m = _NEUTRAL_LINE.match(line.rstrip("\n"))
             if not m:
                 continue
             key, raw = m.group(1), m.group(2).strip()
+            if key not in _AUTH_SETTINGS:
+                continue
             if pinned and key in _PROFILE_PINNED_KEYS:
                 continue
             if len(raw) >= 2 and (
@@ -230,10 +221,12 @@ def base_url():
     CLI's token could change identity."""
     v = os.environ.get("SIGMA_BASE_URL")
     if v:
+        _validate_once(v)
         return v
     with _base_mutex:
         v = os.environ.get("SIGMA_BASE_URL")
         if v:
+            _validate_once(v)
             return v
         if os.environ.get("SIGMA_API_TOKEN"):
             raise SigmaError("SIGMA_BASE_URL not set")
@@ -257,6 +250,8 @@ def validate_base_url(base):
         return
     p = urllib.parse.urlparse(base or "")
     host = (p.hostname or "").lower()
+    if p.username is not None or p.password is not None or "\\" in base:
+        raise SystemExit("FATAL: refusing ambiguous SIGMA_BASE_URL authority")
     if p.scheme != "https":
         raise SystemExit(f"FATAL: SIGMA_BASE_URL must use https:// (got '{base}') — refusing to send Sigma credentials.")
     if not (host == "sigmacomputing.com" or host.endswith(".sigmacomputing.com")):
@@ -352,6 +347,19 @@ def _ssl_context():
     return ssl.create_default_context()
 
 
+class _SameOriginRedirect(urllib.request.HTTPRedirectHandler):
+    """Only follow redirects within the origin that received the credential."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if _origin(req.full_url) != _origin(newurl):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _origin(url):
+    parsed = urllib.parse.urlsplit(url)
+    return (parsed.scheme, parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+
+
 def _http_opener():
     """An opener with ONLY http(s) handlers. urllib's default opener also installs
     File/FTP/Data handlers, so a poisoned URL like file:///etc/passwd would read a
@@ -360,7 +368,7 @@ def _http_opener():
     for h in (urllib.request.HTTPSHandler(context=_ssl_context()),
               urllib.request.HTTPHandler(),
               urllib.request.HTTPDefaultErrorHandler(),
-              urllib.request.HTTPRedirectHandler(),
+              _SameOriginRedirect(),
               urllib.request.HTTPErrorProcessor()):
         op.add_handler(h)
     return op

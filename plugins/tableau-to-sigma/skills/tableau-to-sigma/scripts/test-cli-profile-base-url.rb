@@ -187,7 +187,8 @@ Dir.mktmpdir('cli-base-par-explicit') do |dir|
   spec = File.join(dir, 'dm-spec.json')
   File.write(spec, JSON.generate('pages' => []))
   env = cli_env(dir, fx, 1).merge('SIGMA_BASE_URL' => "http://127.0.0.1:#{stub.port}",
-                                  'SIGMA_API_TOKEN' => 'explicit-token')
+                                  'SIGMA_API_TOKEN' => 'explicit-token',
+                                  'SIGMA_ALLOW_INSECURE_BASE_URL' => '1') # loopback stub
   run(env, fx, 'post-and-readback.rb', '--type', 'datamodel', '--spec', spec,
       '--out', File.join(dir, 'ids.json'), '--workdir', dir)
   stub.close

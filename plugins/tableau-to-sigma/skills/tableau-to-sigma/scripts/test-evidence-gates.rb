@@ -297,7 +297,8 @@ end
 
 def run_live(dir, port)
   run_gate(dir, '--skip-layout-lint', 'fixture spec (gate 6 out of scope here)',
-           env: { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token' })
+           env: { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token',
+                  'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' }) # loopback stub
 end
 
 puts '-- gate 7b: fresh recorded FAIL rows → verdict recomputed → still fails --'

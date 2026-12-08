@@ -195,20 +195,7 @@ if [ "$AUTH_MODE" = "auto" ] || [ "$AUTH_MODE" = "sigma-cli" ]; then
   # credentials (they may belong to another org).
   # A profile the settings-file loaders copied in (recorded in
   # SIGMA_CLI_PROFILE_FROM_FILE) is not explicit; a different value is.
-  # A profile equal to the settings file's own SIGMA_CLI_PROFILE is not explicit
-  # either (a plain shell that ran `source ~/.sigma-migration/env` has it set with
-  # no marker). Only that one key is read from the file, and never printed.
-  # Pure bash (no sed/tail): the last SIGMA_CLI_PROFILE assignment wins, as when sourced.
-  _file_profile=""; _settings_file="${HOME:-}/.sigma-migration/env"
-  if [ -n "${HOME:-}" ] && [ -f "$_settings_file" ]; then
-    _prof_re='^[[:space:]]*(export[[:space:]]+)?SIGMA_CLI_PROFILE=(.*)$'
-    while IFS= read -r _line || [ -n "$_line" ]; do
-      if [[ "$_line" =~ $_prof_re ]]; then _file_profile="${BASH_REMATCH[2]}"; fi
-    done < "$_settings_file"
-    _file_profile="${_file_profile%"${_file_profile##*[![:space:]]}"}"
-    _file_profile="${_file_profile%\"}"; _file_profile="${_file_profile#\"}"; _file_profile="${_file_profile%\'}"; _file_profile="${_file_profile#\'}"
-  fi
-  if [ -n "${SIGMA_CLI_PROFILE:-}" ] && [ "${SIGMA_CLI_PROFILE}" != "${SIGMA_CLI_PROFILE_FROM_FILE:-}" ] && [ "${SIGMA_CLI_PROFILE}" != "$_file_profile" ]; then
+  if [ -n "${SIGMA_CLI_PROFILE:-}" ] && [ "${SIGMA_CLI_PROFILE}" != "${SIGMA_CLI_PROFILE_FROM_FILE:-}" ]; then
     base_host="${SIGMA_BASE_URL:-}"; base_host="${base_host#*://}"; base_host="${base_host%%/*}"
     echo "Error: Sigma CLI profile '${SIGMA_CLI_PROFILE}' was chosen explicitly (SIGMA_CLI_PROFILE), so no other credential source is used: $CLI_ERROR. Profile host: ${CLI_HOST:-unknown}; SIGMA_BASE_URL host: ${base_host:-unset}. Fix the profile (sigma auth login), unset SIGMA_BASE_URL, or unset SIGMA_CLI_PROFILE to use another source." >&2
     exit 1
