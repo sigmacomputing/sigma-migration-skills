@@ -360,7 +360,8 @@ end
 
 def run_gate_audited(dir, *args)
   File.write(File.join(dir, 'wb-ids.json'), JSON.generate('workbookId' => 'wb-audited'))
-  env = { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{AUDIT_PORT}", 'SIGMA_API_TOKEN' => 'stub' }
+  env = { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{AUDIT_PORT}", 'SIGMA_API_TOKEN' => 'stub',
+          'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' } # loopback stub
   out, err, st = Open3.capture3(env, RbConfig.ruby, SCRIPT, '--workdir', dir, *args)
   [out, err, st]
 end

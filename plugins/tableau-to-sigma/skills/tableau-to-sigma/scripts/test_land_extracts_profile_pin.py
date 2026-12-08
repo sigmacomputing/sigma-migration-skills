@@ -17,7 +17,7 @@ import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILE_HOST = "https://org-a.example.com"
+FILE_HOST = "https://org-a.sigmacomputing.com"
 CLI_HOST = "https://aws-api.sigmacomputing.com"  # a CLI host must be a Sigma host
 SETTINGS = (
     f"export SIGMA_BASE_URL='{FILE_HOST}'\n"
@@ -106,8 +106,14 @@ class ProfilePinTest(unittest.TestCase):
         self.assertEqual("org-a-id", got["SIGMA_CLIENT_ID"])
         self.assertEqual("org-a-secret", got["SIGMA_CLIENT_SECRET"])
 
-    def test_env_profile_equal_to_files_own_refills(self):
-        self.assertEqual(FILE_HOST, self.refill(SIGMA_CLI_PROFILE="file-profile")["SIGMA_BASE_URL"])
+    def test_explicit_matching_profile_blocks_refill(self):
+        with self.env(SIGMA_CLI_PROFILE="file-profile"):
+            le, sr = load_modules()
+            self.write_settings()
+            with mock.patch.object(sr, "base_url", side_effect=sr.SigmaError("no host")):
+                with self.assertRaises(SystemExit):
+                    le.sigma_sync_tables("conn", [], "DB", "SCH")
+            self.assertTrue(all(key not in os.environ for key in ORG_KEYS))
 
     def test_env_profile_equal_to_from_file_marker_refills(self):
         got = self.refill(SIGMA_CLI_PROFILE="work (1)", SIGMA_CLI_PROFILE_FROM_FILE="work (1)")
@@ -117,11 +123,11 @@ class ProfilePinTest(unittest.TestCase):
         with self.env(SIGMA_CLI_PROFILE="Work (1)", SIGMA_CLI_PROFILE_FROM_FILE="work (1)"):
             le, _ = load_modules()
             self.write_settings()
-            self.assertTrue(le.sigma_profile_pinned())
+            self.assertTrue(le.sigma_rest.profile_is_explicit())
         with self.env(SIGMA_CLI_PROFILE="File-Profile"):
             le, _ = load_modules()
             self.write_settings()
-            self.assertTrue(le.sigma_profile_pinned())
+            self.assertTrue(le.sigma_rest.profile_is_explicit())
 
     def test_non_utf8_settings_file_does_not_crash(self):
         with self.env(SIGMA_CLI_PROFILE="work (1)"):
@@ -132,7 +138,7 @@ class ProfilePinTest(unittest.TestCase):
                 fh.write(b"export SIGMA_CLI_PROFILE='caf\xe9'\nexport SIGMA_BASE_URL='"
                          + FILE_HOST.encode() + b"'\n")
             # Unreadable-as-UTF-8 file profile is treated as '' -> pinned, no refill.
-            self.assertTrue(le.sigma_profile_pinned())
+            self.assertTrue(le.sigma_rest.profile_is_explicit())
             with mock.patch.object(sr, "base_url", side_effect=sr.SigmaError("no host")):
                 with self.assertRaises(SystemExit):
                     le.sigma_sync_tables("conn", [], "DB", "SCH")
@@ -143,14 +149,14 @@ class ProfilePinTest(unittest.TestCase):
             ({}, False),
             ({"SIGMA_CLI_PROFILE": "  "}, False),
             ({"SIGMA_CLI_PROFILE": "work (1)"}, True),
-            ({"SIGMA_CLI_PROFILE": "file-profile"}, False),
+            ({"SIGMA_CLI_PROFILE": "file-profile"}, True),
             ({"SIGMA_CLI_PROFILE": "work (1)", "SIGMA_CLI_PROFILE_FROM_FILE": "work (1)"}, False),
         ]
         for extra, want in cases:
             with self.subTest(extra=extra), self.env(**extra):
                 le, _ = load_modules()
                 self.write_settings()
-                self.assertEqual(want, le.sigma_profile_pinned())
+                self.assertEqual(want, le.sigma_rest.profile_is_explicit())
 
     def test_explicit_profile_resolves_the_cli_host_not_the_files(self):
         provider = os.path.join(HERE, "get_token.py")

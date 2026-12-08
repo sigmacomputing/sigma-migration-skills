@@ -22,10 +22,11 @@ class MigrateLivePathsTest < Minitest::Test
   FIXTURE = FakeRun::FIXTURE
 
   # -> [stdout, stderr, status, workdir, state_dir]
-  def migrate(root, *args, env: {})
+  def migrate(root, *args, env: {}, verified: true)
     state = File.join(root, 'state')
     wd = File.join(root, 'wd')
     FileUtils.mkdir_p(state)
+    args += ['--verified-access', 'Fixture warehouse enforces the region policy'] if verified
     o, e, st = Open3.capture3(FakeRun.env(state, extra: env), RbConfig.ruby, SCRIPT,
                               '--model-dir', FIXTURE, '--export', File.join(FIXTURE, 'dashboard-export.json'),
                               '--topic', 'orders', '--connection-id', 'conn', '--folder-id', 'fold',
@@ -39,6 +40,16 @@ class MigrateLivePathsTest < Minitest::Test
 
   def dm_posts(state)
     FakeRun.count(state, 'POST', '/v2/dataModels/spec')
+  end
+
+  def test_requires_verified_access_before_posting_a_secured_source
+    Dir.mktmpdir do |root|
+      _, err, status, wd, state = migrate(root, verified: false)
+      refute status.success?
+      assert_match(/verified-access/, err)
+      assert File.file?(File.join(wd, 'rls-plan.json'))
+      assert_equal 0, dm_posts(state)
+    end
   end
 
   def test_no_reusable_dm_creates_one_and_proceeds_past_reuse_check

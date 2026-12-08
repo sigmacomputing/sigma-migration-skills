@@ -53,7 +53,8 @@ end
 
 def run_gate(script, dir, port)
   Open3.capture3(
-    { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token' },
+    { 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}", 'SIGMA_API_TOKEN' => 'stub-token',
+      'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' }, # loopback stub
     'ruby', script, '--workdir', dir, '--workbook-id', 'wb-test'
   )
 end

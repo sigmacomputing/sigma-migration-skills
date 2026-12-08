@@ -107,3 +107,20 @@ sigma_wait_for_callback_file() {
   rm -f "$path"
   return 1
 }
+
+# Keep the password in a pipe. get_token.py hands it to `security -i` on stdin, never argv.
+sigma_store_macos_item() {
+  printf '%s' "$2" | python3 -I "$SCRIPT_DIR/get_token.py" --store-macos-item "$1"
+}
+
+# Print " (OAuth error: <code>)" for a failed token response, or nothing. Only the
+# RFC 6749 `error` field is shown, and only when it is a short lowercase code;
+# error_description and the rest of the body (which may echo input) never are.
+sigma_oauth_error_suffix() {
+  local code
+  code=$(printf '%s' "$1" | jq -r 'if type == "object" and (.error | type) == "string" then .error else empty end' 2>/dev/null) || code=""
+  if [[ "$code" =~ ^[a-z_]{1,64}$ ]]; then
+    printf ' (OAuth error: %s)' "$code"
+  fi
+  return 0
+}

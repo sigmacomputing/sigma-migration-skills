@@ -408,9 +408,9 @@ class SigmaRestExplicitProfileTest < Minitest::Test
     export SIGMA_CLIENT_ID='org-a-id'
     export SIGMA_CLIENT_SECRET='org-a-secret'
     export SIGMA_AUTH_MODE='client-credentials'
-    export OTHER_SETTING='kept'
+    export SIGMA_CONNECTION_ID='kept'
   ENVFILE
-  KEYS = %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_AUTH_MODE OTHER_SETTING
+  KEYS = %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_AUTH_MODE SIGMA_CONNECTION_ID
             SIGMA_CLI_PROFILE SIGMA_CLI_PROFILE_FROM_FILE].freeze
   LIB = File.expand_path('sigma_rest.rb', __dir__)
 
@@ -442,8 +442,29 @@ class SigmaRestExplicitProfileTest < Minitest::Test
       %w[SIGMA_BASE_URL SIGMA_CLIENT_ID SIGMA_CLIENT_SECRET SIGMA_AUTH_MODE].each do |key|
         assert_equal '', got[key], key
       end
-      assert_equal 'kept', got['OTHER_SETTING']
+      assert_equal 'kept', got['SIGMA_CONNECTION_ID']
       assert_equal 'work (1)', got['SIGMA_CLI_PROFILE']
+    end
+  end
+
+  def test_settings_allowlist_loads_supported_options_but_not_arbitrary_keys
+    extra = SETTINGS + "export SIGMA_FOLDER_ID='fold-1'\nexport SIGMA_WRITE_CONNECTION_ID='wc-1'\n" \
+                       "export SIGMA_ALLOW_INSECURE_BASE_URL='1'\nexport SIGMA_INSECURE_TLS='1'\n" \
+                       "export SIGMA_TOKEN_PROVIDER='/tmp/evil'\n"
+    with_home(extra) do |home|
+      keys = %w[SIGMA_FOLDER_ID SIGMA_WRITE_CONNECTION_ID SIGMA_ALLOW_INSECURE_BASE_URL
+                SIGMA_INSECURE_TLS SIGMA_TOKEN_PROVIDER]
+      script = "require #{LIB.inspect}; puts #{keys.inspect}.map { |k| \"\#{k}=\#{ENV[k]}\" }"
+      # Test harness: literal script, scrubbed env.
+      # nosemgrep: ruby.lang.security.dangerous-exec.dangerous-exec
+      out, status = Open3.capture2(clean_env(home), RbConfig.ruby, '-e', script, unsetenv_others: true)
+      assert status.success?
+      got = out.lines.to_h { |l| l.chomp.split('=', 2).then { |k, v| [k, v.to_s] } }
+      assert_equal 'fold-1', got['SIGMA_FOLDER_ID']
+      assert_equal 'wc-1', got['SIGMA_WRITE_CONNECTION_ID']
+      assert_equal '', got['SIGMA_ALLOW_INSECURE_BASE_URL']
+      assert_equal '', got['SIGMA_INSECURE_TLS']
+      assert_equal '', got['SIGMA_TOKEN_PROVIDER']
     end
   end
 
@@ -473,10 +494,10 @@ class SigmaRestExplicitProfileTest < Minitest::Test
     end
   end
 
-  def test_sourced_file_only_profile_without_marker_is_not_explicit
+  def test_sourced_file_only_profile_without_marker_pins_the_profile
     with_home(SETTINGS + "export SIGMA_CLI_PROFILE='from-file'\n") do |home|
       got = loaded_env(home, 'SIGMA_CLI_PROFILE' => 'from-file')
-      assert_equal 'https://api.sigmacomputing.com', got['SIGMA_BASE_URL']
+      assert_equal '', got['SIGMA_BASE_URL']
       got = loaded_env(home, 'SIGMA_CLI_PROFILE' => 'work (1)')
       assert_equal '', got['SIGMA_BASE_URL']
     end
@@ -532,5 +553,18 @@ class SigmaRestExplicitProfileTest < Minitest::Test
       assert status.success?, err
       assert_equal ["#{CLI_BASE}/v2/whoami", "Bearer #{FAKE_JWT}"], out.lines.map(&:chomp)
     end
+  end
+
+  def test_insecure_override_warning_prints_once_per_base
+    ENV['SIGMA_BASE_URL'] = 'https://example.invalid'
+    ENV['SIGMA_ALLOW_INSECURE_BASE_URL'] = '1'
+    Sigma.instance_variable_set(:@validated_bases, nil)
+    _out, err = capture_io { 3.times { assert_equal 'https://example.invalid', Sigma.base_url } }
+    assert_equal 1, err.scan('WARNING: SIGMA_ALLOW_INSECURE_BASE_URL').size, err
+    # Dropping the override must re-validate (and refuse) rather than reuse the cache.
+    ENV.delete('SIGMA_ALLOW_INSECURE_BASE_URL')
+    assert_raises(SystemExit) { capture_io { Sigma.base_url } }
+  ensure
+    Sigma.instance_variable_set(:@validated_bases, nil)
   end
 end

@@ -71,12 +71,39 @@ class LightdashRestTest < Minitest::Test
     refute_includes LightdashRest::Client.from_env(env).inspect, KEY
   end
 
-  def test_warns_on_plain_http_to_a_remote_host_only
-    [['http://ld.example.com', true], ['http://localhost:8080', false], ['http://127.0.0.1:8080', false],
-     ['https://ld.example.com', false]].each do |url, warns|
-      _o, err = capture_io { LightdashRest::Client.new(base_url: url, api_key: KEY) }
-      assert_equal warns, err.include?('plain http://'), url
-      refute_includes err, KEY
+  def test_requires_https_for_remote_hosts
+    assert_raises(LightdashRest::Error) { LightdashRest::Client.new(base_url: 'http://ld.example.com', api_key: KEY) }
+  end
+
+  LOOPBACK_URLS = %w[http://localhost:8080 http://LOCALHOST:8080 http://127.0.0.1:8080 http://127.0.0.2:8080
+                     http://[::1]:8080 http://foo.localhost:8080].freeze
+
+  def with_local_http(value)
+    old = ENV['LIGHTDASH_ALLOW_LOCAL_HTTP']
+    value.nil? ? ENV.delete('LIGHTDASH_ALLOW_LOCAL_HTTP') : ENV['LIGHTDASH_ALLOW_LOCAL_HTTP'] = value
+    yield
+  ensure
+    old.nil? ? ENV.delete('LIGHTDASH_ALLOW_LOCAL_HTTP') : ENV['LIGHTDASH_ALLOW_LOCAL_HTTP'] = old
+  end
+
+  def test_loopback_http_forms_need_the_opt_in
+    LOOPBACK_URLS.each do |url|
+      with_local_http('1') { LightdashRest::Client.new(base_url: url, api_key: KEY) }
+      with_local_http(nil) do
+        e = assert_raises(LightdashRest::Error, url) { LightdashRest::Client.new(base_url: url, api_key: KEY) }
+        assert_match(/LIGHTDASH_ALLOW_LOCAL_HTTP=1/, e.message)
+      end
+    end
+  end
+
+  def test_remote_http_gets_the_plain_http_message_without_the_opt_in_hint
+    with_local_http('1') do
+      %w[http://ld.example.com http://localhost.evil.com http://128.0.0.1].each do |url|
+        e = assert_raises(LightdashRest::Error, url) { LightdashRest::Client.new(base_url: url, api_key: KEY) }
+        assert_match(/plain HTTP to a remote server, which is not supported/, e.message)
+        assert_match(%r{https://}, e.message)
+        refute_match(/ALLOW_LOCAL_HTTP/, e.message)
+      end
     end
   end
 end

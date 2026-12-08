@@ -169,4 +169,23 @@ class BrowserLoginPlatformTest < Minitest::Test
       assert_includes File.read(log), 'powershell:'
     end
   end
+
+  def test_oauth_error_suffix_shows_only_a_short_error_code
+    cases = {
+      '{"error":"invalid_grant","error_description":"SECRET-ISH"}' => ' (OAuth error: invalid_grant)',
+      '{"error":"invalid_client"}' => ' (OAuth error: invalid_client)',
+      '{"error":"Bad Code!","error_description":"SECRET-ISH"}' => '',
+      %({"error":"#{'a' * 65}"}) => '',
+      '{"error":{"x":"invalid_grant"}}' => '',
+      '{"access_token":"SECRET-ISH"}' => '',
+      'not json SECRET-ISH' => '',
+      '' => ''
+    }
+    cases.each do |body, want|
+      out, err, status = bash('source "$1"; sigma_oauth_error_suffix "$2"', body)
+      assert status.success?, err
+      assert_equal want, out, body[0, 40]
+      refute_includes out + err, 'SECRET-ISH'
+    end
+  end
 end
