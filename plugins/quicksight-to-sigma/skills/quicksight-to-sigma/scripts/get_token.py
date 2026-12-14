@@ -402,15 +402,90 @@ def _keychain_backend(platform=None):
     return None
 
 
+# macOS Keychain access deliberately goes through /usr/bin/security, not the
+# Security framework (ctypes). An item created by SecKeychainAddGenericPassword
+# gets a default ACL that trusts only the creating binary, so a different
+# python3 (e.g. after a Homebrew upgrade) or the `security` CLI could not read
+# it silently: it needs a GUI prompt, or fails (exit 128) under an agent, SSH or
+# CI. Items created by /usr/bin/security trust /usr/bin/security, so every
+# reader works regardless of which interpreter wrote them. To keep the secret
+# off the process argument list, writes feed the command to `security -i` on
+# stdin instead of passing `-w <value>` in argv.
+#
+# SECURITY BOUNDARY: `security -i` does NOT reject an over-long stdin line. At
+# 4096 characters it splits the line and runs the remainder as a SEPARATE
+# command (probe: 'A'*4094 + ' zztail' printed `unknown command "zztail"`). A
+# quoted value ending in `" ; <cmd>` could therefore execute <cmd>. This cap is
+# what prevents that: it bounds the FULL command line sent (verb, flags,
+# account, service and value), not just the value, and must stay below 4095.
+# Real Sigma tokens are far under it (access token 1415 chars, refresh token
+# 289 chars measured), so there is no reason to raise it.
+_SECURITY_LINE_MAX = 4000
+_SECURITY_BIN = "/usr/bin/security"
+
+# Why the last _macos_set refused (a short, value-free sentence), or None.
+_last_refusal = None
+
+
+def _refuse(name, reason):
+    """Record and print (stderr, one line) why an item was refused. Never the value."""
+    global _last_refusal
+    _last_refusal = f"keychain item sigma-api:{name} not stored: {reason}"
+    print(_last_refusal, file=sys.stderr)
+    return False
+
+
+def _unsupported_class(text):
+    """Name the character class that makes text unrepresentable, never its content."""
+    if any(ch in "\r\n" for ch in text):
+        return "newline or carriage return"
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
+        return "control characters"
+    return "non-ASCII characters"
+
+
+def _security_quote(text):
+    """Quote text as one double-quoted `security -i` token, or return None.
+
+    Inside double quotes `security -i` only treats backslash and double quote
+    specially (backslash escapes either); spaces, ', $, ` and # are literal.
+    Only printable ASCII is accepted: a newline would end the command, and
+    `find-generic-password -w` prints values with control or non-ASCII bytes
+    as hex, so they could not round-trip.
+    """
+    if not all(" " <= ch <= "~" for ch in text):
+        return None
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _macos_set(name, value):
+    global _last_refusal
+    _last_refusal = None
+    account = _security_quote(getpass.getuser())
+    service = _security_quote(f"sigma-api:{name}")
+    secret = _security_quote(value)
+    if account is None or service is None:
+        return _refuse(name, "account or item name has unsupported characters")
+    if secret is None:
+        return _refuse(name, f"value has unsupported characters ({_unsupported_class(value)}; "
+                             f"length {len(value)})")
+    line = f"add-generic-password -U -a {account} -s {service} -w {secret}\n"
+    if len(line) > _SECURITY_LINE_MAX:
+        return _refuse(name, f"value too long (length {len(value)}; the quoted command line "
+                             f"would be {len(line)} characters, limit {_SECURITY_LINE_MAX})")
+    proc = subprocess.run(
+        [_SECURITY_BIN, "-i"], input=line, capture_output=True, text=True, check=False
+    )
+    # `security -i` can report a failed inner command only on stderr.
+    return proc.returncode == 0 and "returned" not in proc.stderr
+
+
 def _kc_get(backend, name):
     try:
         if backend == "macos":
-            password = _macos_password(name)
-            if password:
-                return password
             proc = subprocess.run(
                 [
-                    "security",
+                    _SECURITY_BIN,
                     "find-generic-password",
                     "-a",
                     getpass.getuser(),
@@ -434,62 +509,10 @@ def _kc_get(backend, name):
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 
-def _macos_password(name, value=None):
-    """Read or replace a generic password without putting its value on a command line."""
-    import ctypes as ct
-
-    security = ct.CDLL("/System/Library/Frameworks/Security.framework/Security")
-    core = ct.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
-    ptr, size, string = ct.c_void_p, ct.c_uint32, ct.c_char_p
-    identity_types = [ptr, size, string, size, string]
-    security.SecKeychainFindGenericPassword.argtypes = identity_types + [
-        ct.POINTER(size), ct.POINTER(ptr), ct.POINTER(ptr)]
-    security.SecKeychainAddGenericPassword.argtypes = identity_types + [size, string, ct.POINTER(ptr)]
-    security.SecKeychainItemModifyAttributesAndData.argtypes = [ptr, ptr, size, string]
-    security.SecKeychainItemFreeContent.argtypes = [ptr, ptr]
-    core.CFRelease.argtypes = [ptr]
-    core.CFRelease.restype = None
-    # The Keychain interaction setting applies to the entire process.
-    allowed = ct.c_ubyte()
-    security.SecKeychainGetUserInteractionAllowed.argtypes = [ct.POINTER(ct.c_ubyte)]
-    security.SecKeychainSetUserInteractionAllowed.argtypes = [ct.c_ubyte]
-    if security.SecKeychainGetUserInteractionAllowed(ct.byref(allowed)) != 0:
-        return "" if value is None else False
-    if security.SecKeychainSetUserInteractionAllowed(False) != 0:
-        return "" if value is None else False
-    try:
-        service = f"sigma-api:{name}".encode()
-        account = getpass.getuser().encode()
-        identity = (None, len(service), service, len(account), account)
-        item, password, length = ptr(), ptr(), size()
-        if value is None:
-            status = security.SecKeychainFindGenericPassword(*identity, ct.byref(length), ct.byref(password), None)
-            if status != 0:
-                return ""
-            try:
-                return ct.string_at(password, length.value).decode()
-            finally:
-                security.SecKeychainItemFreeContent(None, password)
-
-        # An update changes only the password, preserving the item's access controls.
-        data = value.encode()
-        status = security.SecKeychainFindGenericPassword(*identity, None, None, ct.byref(item))
-        if status == -25300:  # errSecItemNotFound
-            return security.SecKeychainAddGenericPassword(*identity, len(data), data, None) == 0
-        if status != 0:
-            return False
-        try:
-            return security.SecKeychainItemModifyAttributesAndData(item, None, len(data), data) == 0
-        finally:
-            core.CFRelease(item)
-    finally:
-        security.SecKeychainSetUserInteractionAllowed(allowed.value)
-
-
 def _kc_set(backend, name, value):
     try:
         if backend == "macos":
-            return _macos_password(name, value)
+            return _macos_set(name, value)
         else:
             proc = subprocess.run(
                 [
@@ -603,12 +626,14 @@ def _mint_browser_refresh(base, now=None):
         if not isinstance(new_refresh, str) or not _kc_set(
             backend, "refresh-token", new_refresh
         ):
+            reason = f" ({_last_refusal})" if _last_refusal else ""
             raise BrowserUnavailable(
                 "the refresh token rotated but its replacement could not be "
-                "stored safely; re-run browser-login.sh",
+                f"stored safely{reason}; re-run browser-login.sh",
                 warn=True,
             )
 
+    # A refused/failed cache write is non-fatal; _macos_set already said why on stderr.
     _cache_access_token(backend, token, minted_at, cache_expiry)
     return TokenResult(base, token, minted_at, "browser")
 

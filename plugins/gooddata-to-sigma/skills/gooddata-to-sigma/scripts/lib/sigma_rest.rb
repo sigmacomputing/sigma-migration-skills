@@ -57,7 +57,9 @@ if ENV['SIGMA_CLIENT_ID'].nil? && File.exist?(_neutral_env)
   _auth_settings = %w[
     SIGMA_BASE_URL SIGMA_API_TOKEN SIGMA_AUTH_MODE SIGMA_CLIENT_ID
     SIGMA_CLIENT_SECRET SIGMA_CLI_PROFILE SIGMA_CONNECTION_ID SIGMA_TOKEN_MINTED_AT
-    SIGMA_AUTH_METHOD TABLEAU_SERVER_URL TABLEAU_PAT_NAME TABLEAU_PAT_SECRET
+    SIGMA_AUTH_METHOD
+    SIGMA_FOLDER_ID SIGMA_WRITE_CONNECTION_ID
+    TABLEAU_SERVER_URL TABLEAU_PAT_NAME TABLEAU_PAT_SECRET
     TABLEAU_SITE_CONTENT_URL TABLEAU_API_VERSION TABLEAU_AUTH_TOKEN TABLEAU_SITE_ID
   ].freeze
   _profile_pinned = !_profile.empty? && _profile != ENV['SIGMA_CLI_PROFILE_FROM_FILE'].to_s.strip
@@ -130,16 +132,24 @@ module Sigma
   # wins. A caller-supplied SIGMA_API_TOKEN with no base URL never triggers
   # derivation: that token's host is unknown, and silently swapping it for the
   # CLI's token could change identity.
+  # Validate a base URL once per (base, insecure-override) pair so the
+  # insecure-override WARNING prints once, not on every call. Only a base that
+  # passed validation is cached (a raise leaves the cache untouched), and the
+  # key includes the override flag so flipping it re-validates.
+  def validate_once(base)
+    (@validated_bases ||= {})[[base, ENV['SIGMA_ALLOW_INSECURE_BASE_URL'] == '1']] ||= (Sigma.validate_base_url!(base); true)
+  end
+
   def base_url
     value = ENV['SIGMA_BASE_URL']
     unless value.nil? || value.empty?
-      Sigma.validate_base_url!(value)
+      validate_once(value)
       return value
     end
     @base_mutex.synchronize do
       value = ENV['SIGMA_BASE_URL']
       unless value.nil? || value.empty?
-        Sigma.validate_base_url!(value)
+        validate_once(value)
         return value
       end
       raise Error, 'SIGMA_BASE_URL not set' unless ENV['SIGMA_API_TOKEN'].to_s.empty?
@@ -403,7 +413,7 @@ module Sigma
     # A2 on the request path too: a pre-minted SIGMA_API_TOKEN skips the token
     # exchange, so the bearer token must not reach an unvalidated host.
     base = base_url
-    (@validated_bases ||= {})[[base, ENV['SIGMA_ALLOW_INSECURE_BASE_URL'] == '1']] ||= (Sigma.validate_base_url!(base); true)
+    validate_once(base)
     uri = URI("#{base}#{path}")
     attempts = 0
     loop do

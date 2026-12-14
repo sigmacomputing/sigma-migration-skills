@@ -430,6 +430,20 @@ class SigmaRestExplicitProfileTest(unittest.TestCase):
         self.assertEqual("kept", loaded["SIGMA_CONNECTION_ID"])
         self.assertEqual("work (1)", loaded["SIGMA_CLI_PROFILE"])
 
+    def test_settings_allowlist_loads_supported_options_but_not_arbitrary_keys(self):
+        with open(self.settings, "a", encoding="utf-8") as handle:
+            handle.write("export SIGMA_FOLDER_ID='fold-1'\n"
+                         "export SIGMA_WRITE_CONNECTION_ID='wc-1'\n"
+                         "export SIGMA_ALLOW_INSECURE_BASE_URL='1'\n"
+                         "export SIGMA_INSECURE_TLS='1'\n"
+                         "export SIGMA_TOKEN_PROVIDER='/tmp/evil'\n")
+        loaded = self.load()
+        self.assertEqual("fold-1", loaded["SIGMA_FOLDER_ID"])
+        self.assertEqual("wc-1", loaded["SIGMA_WRITE_CONNECTION_ID"])
+        self.assertNotIn("SIGMA_ALLOW_INSECURE_BASE_URL", loaded)
+        self.assertNotIn("SIGMA_INSECURE_TLS", loaded)
+        self.assertNotIn("SIGMA_TOKEN_PROVIDER", loaded)
+
     def test_no_profile_loads_the_settings_file_as_before(self):
         loaded = self.load()
         self.assertEqual(self.ORG_A, loaded["SIGMA_BASE_URL"])

@@ -88,7 +88,8 @@ Set `SIGMA_AUTH_MODE=browser` to require keychain auth,
 route for minting a new token; an already-supplied access token still wins.
 Client fallback settings and the mode may live in
 `~/.sigma-migration/env` (mode 0600), with current environment values taking
-precedence.
+precedence. The file may also hold the benign identifiers `SIGMA_FOLDER_ID` and
+`SIGMA_WRITE_CONNECTION_ID`; other keys are ignored.
 
 For shell-neutral token handoff, write a local file from the skill directory:
 

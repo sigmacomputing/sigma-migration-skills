@@ -15,6 +15,7 @@ const rank = { clean: 0, caveat: 1, blocked: 2 };
 const worst = (...xs) => xs.reduce((a, b) => rank[b] > rank[a] ? b : a, "clean");
 const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
 const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const elementKey = s => norm(String(s || "").replace(/ View$/, ""));
 const display = s => String(s || "").replace(/([a-z])([A-Z])/g, "$1_$2")
   .split(/[_\s/-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
 
@@ -105,7 +106,7 @@ function dependencyInfo(fields) {
 function emitted(result) {
   const names = new Set(), formulas = new Map(), byView = new Map();
   for (const page of result.model?.pages || []) for (const el of page.elements || []) {
-    const viewKey = norm(String(el.name || "").replace(/ View$/, ""));
+    const viewKey = elementKey(el.name);
     if (!byView.has(viewKey)) byView.set(viewKey, new Set());
     for (const item of [...(el.columns || []), ...(el.metrics || [])]) {
       const name = item.name || String(item.formula || "").match(/\/([^/\]]+)\]$/)?.[1];
@@ -150,6 +151,14 @@ function candidateNames(f) {
     if (col) out.push(display(col), col);
   }
   return [...new Set(out.map(norm).filter(Boolean))];
+}
+// Element keys a view's output may sit under: the converter names a view's
+// element `view.label || display(viewName)`, so a labelled view's fields are
+// emitted under the label, not the view name.
+function elementKeys(view, viewName) {
+  const out = [elementKey(display(viewName))];
+  if (view?.label && typeof view.label === "string") out.push(elementKey(view.label));
+  return [...new Set(out.filter(Boolean))];
 }
 
 function stableWarnings(warnings) {
@@ -233,8 +242,8 @@ async function main() {
   const unknownAccepted = [...acceptSet].filter(x => !known.has(x));
   if (unknownAccepted.length) throw new Error(`--accept-omitted names unknown field(s): ${unknownAccepted.join(", ")} (use VIEW.FIELD)`);
   const fieldRows = sourceFields.map(f => {
-    const viewOutput = emittedByView.get(norm(display(f.view)));
-    const matched = candidateNames(f).find(c => viewOutput?.has(c));
+    const outputs = elementKeys(views.get(f.view), f.view).map(k => emittedByView.get(k)).filter(Boolean);
+    const matched = candidateNames(f).find(c => outputs.some(o => o.has(c)));
     const hit = Boolean(matched);
     const dep = deps.get(`${f.view}.${f.name}`);
     let mapping = hit ? "exact" : "omitted";
@@ -313,7 +322,7 @@ async function main() {
   const formulaRows = sourceFields.filter(f => f.sql || f.kind === "measure").map(f => {
     const census = fieldRows.find(x => x.view === f.view && x.field === f.name);
     return { view: f.view, field: f.name, kind: f.kind, sourceFormula: f.sql || null,
-      sigmaFormula: candidateNames(f).map(c => emittedFormula.get(`${norm(display(f.view))}:${c}`))
+      sigmaFormula: elementKeys(views.get(f.view), f.view).flatMap(k => candidateNames(f).map(c => emittedFormula.get(`${k}:${c}`)))
         .find(x => x !== undefined) ?? null, mapping: census.mapping,
       dependencies: refs(f.sql).sort(), dependencyDepth: census.dependencyDepth ?? 0,
       unresolvedReferences: census.unresolvedReferences || [],

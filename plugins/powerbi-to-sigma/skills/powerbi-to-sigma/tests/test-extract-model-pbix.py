@@ -834,6 +834,22 @@ def test_unknown_or_object_permissions_require_authoritative_model():
             raise AssertionError("unverified PBIX permissions passed")
 
 
+def test_old_pbixray_without_rls_or_ols_says_to_upgrade():
+    mod = _load_module()
+    for missing, reader in (("ols", type("NoOls", (), {"rls": []})()),
+                            ("rls", type("NoRls", (), {"ols": []})())):
+        try:
+            mod.security_records(reader)
+        except SystemExit as exc:
+            msg = str(exc)
+            assert missing in msg and "0.15.0" in msg, msg
+            assert "python3 -m pip install --upgrade 'pbixray>=0.15.0'" in msg, msg
+            assert "--tmsl" in msg, msg
+        else:
+            raise AssertionError("reader without %s passed" % missing)
+    print("  ok: old pbixray (no rls/ols) exits with version + upgrade command")
+
+
 def test_culture_is_read_from_pbixray_or_assumed_honestly():
     """pipeline-3 / whole-11: the model culture comes from the .pbix when pbixray exposes it."""
     mod = _load_module()
@@ -977,6 +993,7 @@ def main():
     test_enter_data_int64_precision()
     test_enter_data_dates_parse_with_the_model_culture()
     test_unknown_or_object_permissions_require_authoritative_model()
+    test_old_pbixray_without_rls_or_ols_says_to_upgrade()
     test_culture_is_read_from_pbixray_or_assumed_honestly()
     test_enter_data_dialects_ansi_and_unsupported()
     test_dialect_help_names_the_real_flag()

@@ -48,17 +48,107 @@ class JsonResponse(io.BytesIO):
 
 
 class TokenProviderTest(unittest.TestCase):
-    def test_macos_keychain_uses_the_native_api_for_token_writes(self):
-        security, core = mock.Mock(), mock.Mock()
-        security.SecKeychainGetUserInteractionAllowed.return_value = 0
-        security.SecKeychainSetUserInteractionAllowed.return_value = 0
-        security.SecKeychainFindGenericPassword.return_value = -25300
-        security.SecKeychainAddGenericPassword.return_value = 0
-        with mock.patch("ctypes.CDLL", side_effect=[security, core]), \
-             mock.patch.object(get_token.subprocess, "run") as child:
-            self.assertTrue(get_token._kc_set("macos", "refresh-token", "test-only"))
-        child.assert_not_called()
-        self.assertEqual(b"test-only", security.SecKeychainAddGenericPassword.call_args.args[-2])
+    def _security_run(self, returncode=0, stdout="", stderr=""):
+        return mock.patch.object(
+            get_token.subprocess, "run",
+            return_value=mock.Mock(returncode=returncode, stdout=stdout, stderr=stderr),
+        )
+
+    def _all_argv(self, run):
+        return [a for call in run.call_args_list for a in call.args[0]]
+
+    def test_macos_write_sends_secret_on_stdin_of_security_interactive(self):
+        secret = 'tok en"with\\odd $chars\'#'
+        with self._security_run() as run:
+            self.assertTrue(get_token._kc_set("macos", "refresh-token", secret))
+        self.assertEqual(["/usr/bin/security", "-i"], run.call_args.args[0])
+        line = run.call_args.kwargs["input"]
+        self.assertTrue(line.startswith("add-generic-password -U "))
+        self.assertIn("-s \"sigma-api:refresh-token\"", line)
+        self.assertIn('-w "tok en\\"with\\\\odd $chars\'#"', line)
+        self.assertTrue(line.endswith("\n"))
+        for arg in self._all_argv(run):
+            self.assertNotIn("tok en", arg)
+            self.assertNotIn("odd", arg)
+            self.assertNotEqual("-w", arg)
+
+    def test_macos_failed_write_returns_false(self):
+        with self._security_run(returncode=1, stderr="security: unknown command"):
+            self.assertFalse(get_token._kc_set("macos", "refresh-token", "v"))
+        # `security -i` can exit 0 even though the inner command failed.
+        with self._security_run(returncode=0, stderr="add-generic-password: returned -25299\n"):
+            self.assertFalse(get_token._kc_set("macos", "refresh-token", "v"))
+        with mock.patch.object(get_token.subprocess, "run", side_effect=OSError):
+            self.assertFalse(get_token._kc_set("macos", "refresh-token", "v"))
+
+    def test_macos_refuses_values_it_cannot_represent(self):
+        for bad in ("a\nb", "a\rb", "a\x00b", "tab\there", "caf\u00e9", "x" * 5000):
+            with self._security_run() as run:
+                self.assertFalse(get_token._kc_set("macos", "refresh-token", bad), repr(bad)[:20])
+            run.assert_not_called()
+
+    def test_security_commands_use_absolute_path(self):
+        with self._security_run() as run:
+            get_token._kc_set("macos", "refresh-token", "v")
+        self.assertEqual("/usr/bin/security", run.call_args.args[0][0])
+        with self._security_run(stdout="x\n") as run:
+            get_token._kc_get("macos", "refresh-token")
+        self.assertEqual("/usr/bin/security", run.call_args.args[0][0])
+
+    def test_line_cap_bounds_whole_command_below_security_split_point(self):
+        # `security -i` splits stdin lines at 4096 chars and runs the tail as a
+        # separate command, so the whole line (not just the value) must stay under.
+        self.assertLess(get_token._SECURITY_LINE_MAX, 4095)
+        empty = "add-generic-password -U -a %s -s %s -w \"\"\n" % (
+            get_token._security_quote(get_token.getpass.getuser()),
+            get_token._security_quote("sigma-api:refresh-token"),
+        )
+        max_value = "A" * (get_token._SECURITY_LINE_MAX - len(empty))
+        with self._security_run() as run:
+            self.assertTrue(get_token._kc_set("macos", "refresh-token", max_value))
+        longest = run.call_args.kwargs["input"]
+        self.assertLess(len(longest), 4095)
+        self.assertEqual(get_token._SECURITY_LINE_MAX, len(longest))
+        with self._security_run() as run, contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(get_token._kc_set("macos", "refresh-token", max_value + "A"))
+        run.assert_not_called()
+
+    def test_refusal_reason_on_stderr_never_contains_value(self):
+        long_value = "SECRETLONG" * 500
+        cases = [
+            (long_value, "too long", str(len(long_value))),
+            ("SECRETNL\nrest", "newline", "length 13"),
+            ("SECRETNA\u00e9", "non-ASCII", "length 9"),
+        ]
+        for value, word, extra in cases:
+            err = io.StringIO()
+            with self._security_run() as run, contextlib.redirect_stderr(err):
+                self.assertFalse(get_token._kc_set("macos", "refresh-token", value))
+            run.assert_not_called()
+            out = err.getvalue()
+            self.assertEqual(1, len(out.strip().splitlines()), out)
+            self.assertIn("sigma-api:refresh-token", out)
+            self.assertIn(word, out)
+            self.assertIn(extra, out)
+            self.assertNotIn("SECRET", out)
+
+    def test_rotated_refresh_error_includes_reason_without_value(self):
+        get_token._last_refusal = None
+        with contextlib.redirect_stderr(io.StringIO()):
+            get_token._macos_set("refresh-token", "SECRETROT" * 600)
+        self.assertIn("too long", get_token._last_refusal)
+        self.assertNotIn("SECRET", get_token._last_refusal)
+
+    def test_macos_read_uses_security_cli_without_ctypes(self):
+        with self._security_run(stdout="the-secret\n") as run:
+            self.assertEqual("the-secret", get_token._kc_get("macos", "refresh-token"))
+        argv = run.call_args.args[0]
+        self.assertEqual(["/usr/bin/security", "find-generic-password"], argv[:2])
+        self.assertIn("-w", argv)
+        self.assertIn("sigma-api:refresh-token", argv)
+        self.assertFalse(hasattr(get_token, "_macos_password"))
+        with self._security_run(returncode=44):
+            self.assertEqual("", get_token._kc_get("macos", "refresh-token"))
 
     def test_token_requests_and_verification_use_system_trust(self):
         context = ssl.create_default_context()

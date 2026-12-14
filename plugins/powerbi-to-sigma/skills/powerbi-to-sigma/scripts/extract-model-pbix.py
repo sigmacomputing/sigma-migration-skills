@@ -966,8 +966,26 @@ def _records(df):
     return list(df)
 
 
+MIN_PBIXRAY = "0.15.0"  # first release exposing both `rls` and `ols`
+
+
+def _pbixray_version():
+    try:
+        from importlib.metadata import version
+        return version("pbixray")
+    except Exception:
+        return "unknown"
+
+
 def security_records(pbi):
     """Only a successful read of both permission sets can establish an unsecured model."""
+    missing = [a for a in ("rls", "ols") if not hasattr(type(pbi), a) and not hasattr(pbi, a)]
+    if missing:
+        raise SystemExit(
+            "Cannot verify PBIX permissions: the installed pbixray (version %s) does not expose %s. "
+            "pbixray >= %s is required. Upgrade with: python3 -m pip install --upgrade 'pbixray>=%s' "
+            "(or supply the authoritative semantic model with --tmsl)."
+            % (_pbixray_version(), " or ".join(missing), MIN_PBIXRAY, MIN_PBIXRAY))
     try:
         rls, ols = pbi.rls, pbi.ols
         if rls is None or ols is None:

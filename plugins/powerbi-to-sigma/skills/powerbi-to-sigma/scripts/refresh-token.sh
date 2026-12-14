@@ -51,7 +51,7 @@ kc_get() { # kc_get <name>
 }
 kc_set() { # kc_set <name> <value>
   case "$KC" in
-    macos)     sigma_store_macos_item "$1" "$2" >/dev/null 2>&1 ;;
+    macos)     sigma_store_macos_item "$1" "$2" >/dev/null ;;
     libsecret) printf '%s' "$2" | secret-tool store --label="sigma-api $1" service sigma-api key "$1" >/dev/null 2>&1 ;;
   esac
 }
@@ -127,7 +127,7 @@ RESP=$(printf '%s' "$REFRESH" | curl -sS --proto '=https' -X POST "$TOKEN_URL" \
 
 ACCESS=$(printf '%s' "$RESP" | jq -r '.access_token // empty')
 if [ -z "$ACCESS" ]; then
-  echo "Error: refresh failed (the saved refresh token may be revoked or expired — re-run browser-login.sh)." >&2
+  echo "Error: refresh failed$(sigma_oauth_error_suffix "$RESP") (the saved refresh token may be revoked or expired — re-run browser-login.sh)." >&2
   exit 1
 fi
 if ! [[ "$ACCESS" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then

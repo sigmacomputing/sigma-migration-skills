@@ -312,7 +312,7 @@ TOKENS=$(printf '%s\0%s' "$CODE" "$VERIFIER" |
 ACCESS=$(printf '%s' "$TOKENS" | jq -r '.access_token // empty')
 REFRESH=$(printf '%s' "$TOKENS" | jq -r '.refresh_token // empty')
 if [ -z "$ACCESS" ]; then
-  echo "Error: the token exchange did not return an access token." >&2
+  echo "Error: the token exchange did not return an access token$(sigma_oauth_error_suffix "$TOKENS")." >&2
   exit 1
 fi
 
@@ -335,12 +335,12 @@ CACHE_EXPIRY=$(( NOW + EXPIRES_IN - 60 ))
 # --- access token with expiry as the final cache-commit key. ---
 if [ -n "$REFRESH" ]; then
   if command -v security >/dev/null 2>&1; then
-    if sigma_store_macos_item "client-id" "$CLIENT_ID" >/dev/null 2>&1 &&
-       sigma_store_macos_item "token-url" "$TOKEN_URL" >/dev/null 2>&1 &&
-       sigma_store_macos_item "refresh-token" "$REFRESH" >/dev/null 2>&1; then
-      if sigma_store_macos_item "access-token" "$ACCESS" >/dev/null 2>&1 &&
-         sigma_store_macos_item "access-minted-at" "$MINTED_AT" >/dev/null 2>&1; then
-        sigma_store_macos_item "access-expiry" "$CACHE_EXPIRY" >/dev/null 2>&1 || true
+    if sigma_store_macos_item "client-id" "$CLIENT_ID" >/dev/null &&
+       sigma_store_macos_item "token-url" "$TOKEN_URL" >/dev/null &&
+       sigma_store_macos_item "refresh-token" "$REFRESH" >/dev/null; then
+      if sigma_store_macos_item "access-token" "$ACCESS" >/dev/null &&
+         sigma_store_macos_item "access-minted-at" "$MINTED_AT" >/dev/null; then
+        sigma_store_macos_item "access-expiry" "$CACHE_EXPIRY" >/dev/null || true
       fi
       log "Stored refresh token in the macOS keychain (service 'sigma-api:refresh-token')."
     else

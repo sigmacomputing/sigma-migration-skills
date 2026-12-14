@@ -25,8 +25,11 @@ End-to-end live orchestrator (sequences C2 → C9 and aborts on the first gate f
 
 ```bash
 ruby scripts/migrate-omni.rb --document <doc-id> \
-  --connection-id <uuid> --folder-id <uuid> --workdir <dir>
+  --connection-id <uuid> --folder-id <uuid> --workdir <dir> \
+  [--verified-access '<what you checked>']
 ```
+
+`--verified-access` is required when the model has access rules (see Security).
 
 ## Phase 0 — Assess (C1)
 
