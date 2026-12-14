@@ -113,6 +113,7 @@ if __FILE__ == $PROGRAM_NAME
     o.on('--export PATH')      { |v| opts[:export] = v }
     o.on('--connection-id ID') { |v| opts[:connection_id] = v }
     o.on('--folder-id ID')     { |v| opts[:folder_id] = v }
+    o.on('--verified-access NOTE', 'Record how you verified equivalent access on the warehouse or reused model') { |v| opts[:verified_access] = v }
     o.on('--workdir DIR')      { |v| opts[:workdir] = v }
     o.on('--reuse-dm ID')      { |v| opts[:reuse_dm] = v }
     o.on('--new-dm [REASON]')  { |v| opts[:new_dm] = v || true }
@@ -155,6 +156,16 @@ if __FILE__ == $PROGRAM_NAME
 
       ok, code = run_script!('apply-sigma-rls.rb', '--detect', 'rls.json', '--out', 'rls-plan.json')
       fail_phase!('detect-rls', "exit #{code}") unless ok
+
+      findings = JSON.parse(File.read('rls.json')).fetch('findings')
+      unless findings.empty?
+        note = opts[:verified_access].to_s.strip
+        fail_phase!('detect-rls', 'review rls.json and rls-plan.json. Verify the warehouse policy or the selected existing model as a restricted user, then pass --verified-access NOTE.') if note.empty?
+        plan = JSON.parse(File.read('rls-plan.json'))
+        plan['verified_access'] = note
+        plan['target'] = opts[:reuse_dm] || opts[:connection_id]
+        File.write('rls-plan.json', JSON.pretty_generate(plan) + "\n")
+      end
 
       ok, code = run_script!('convert-dm.rb',
                               '--model-dir', model_dir,

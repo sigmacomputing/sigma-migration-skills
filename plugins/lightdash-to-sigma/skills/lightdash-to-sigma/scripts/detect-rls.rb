@@ -88,10 +88,19 @@ module LightdashRls
       end
     end
     Array(sec['column_required_attributes']).each do |c|
-      k = c['required_attributes'] ? 'required_attributes' : 'any_attributes'
-      column_security << { 'scope' => 'column', 'model' => c['model'], 'field' => c['field'], 'element_id' => c['element_id'],
-                           'column_id' => c['column_id'], k => c[k],
-                           'sigma' => "column-level security on #{c['column_id'] || c['field']}: only users with #{k.tr('_', ' ')} #{c[k].to_json}" }
+      model = c.fetch('model')
+      field = c.fetch('field')
+      base_el, base_col = element_column(spec, model, field)
+      targets = [[c['element_id'], c['column_id']]]
+      targets << [base_el['id'], base_col['id']] if base_el && base_col
+      %w[required_attributes any_attributes].each do |k|
+        next unless c[k]
+        targets.uniq.each do |element_id, column_id|
+          column_security << { 'scope' => 'column', 'model' => model, 'field' => field,
+                               'element_id' => element_id, 'column_id' => column_id, k => c[k],
+                               'sigma' => "column-level security on #{column_id || field}: only users with #{k.tr('_', ' ')} #{c[k].to_json}" }
+        end
+      end
     end
     { 'mode' => 'plan', 'explore' => sec['explore'], 'user_attributes' => attrs.values, 'row_filters' => row_filters,
       'column_security' => column_security, 'gaps' => gaps, 'acknowledged' => false }

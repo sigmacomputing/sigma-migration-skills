@@ -695,9 +695,6 @@ fi
 NEUTRAL_ENV="$STATE_DIR/env"
 # A SIGMA_CLI_PROFILE the caller set (not one a settings-file loader copied in,
 # which records it in SIGMA_CLI_PROFILE_FROM_FILE) chooses the org.
-# A profile equal to the settings file's own SIGMA_CLI_PROFILE is not explicit
-# either: a plain shell that ran `source ~/.sigma-migration/env` has it in the
-# environment with no FROM_FILE marker. Only that one key is read (never printed).
 sigma_env_file_raw() {
   local key="$1" f="${2:-$HOME/.sigma-migration/env}" v=""
   if [ -f "$f" ]; then
@@ -709,8 +706,7 @@ sigma_env_file_raw() {
 sigma_profile_explicit() {
   local p="${SIGMA_CLI_PROFILE:-}"
   [ -n "$p" ] || return 1
-  [ "$p" != "${SIGMA_CLI_PROFILE_FROM_FILE:-}" ] || return 1
-  [ "$p" != "$(sigma_env_file_raw SIGMA_CLI_PROFILE "${NEUTRAL_ENV:-$HOME/.sigma-migration/env}")" ]
+  [ "$p" != "${SIGMA_CLI_PROFILE_FROM_FILE:-}" ]
 }
 # In auto mode an explicit profile makes the Sigma CLI the only source: the
 # provider skips the browser keychain and client credentials (no fall-through).

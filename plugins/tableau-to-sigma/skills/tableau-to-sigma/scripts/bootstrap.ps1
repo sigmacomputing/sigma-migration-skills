@@ -549,20 +549,8 @@ else {
 $envFile = Join-Path $StateDir 'env'
 # A SIGMA_CLI_PROFILE the caller set (not one a settings-file loader copied in,
 # which records it in SIGMA_CLI_PROFILE_FROM_FILE) chooses the org.
-# A profile equal to the settings file's own SIGMA_CLI_PROFILE is not explicit
-# either (a shell that sourced the file has it set, unmarked). Only that one key
-# is read from the file, and never printed.
-function Get-SigmaFileProfile() {
-  $f = if ($envFile) { $envFile } else { Join-Path $env:USERPROFILE '.sigma-migration\env' }
-  if (-not (Test-Path $f)) { return '' }
-  $raw = Get-Content $f -Raw -ErrorAction SilentlyContinue
-  if (-not $raw) { return '' }
-  $m = [regex]::Matches($raw, "(?m)^\s*(?:export\s+)?SIGMA_CLI_PROFILE=(.+?)\s*$")
-  if ($m.Count -eq 0) { return '' }
-  return $m[$m.Count - 1].Groups[1].Value.Trim('"', "'")
-}
 function Test-SigmaProfileExplicit() {
-  return [bool]($env:SIGMA_CLI_PROFILE -and ($env:SIGMA_CLI_PROFILE -cne $env:SIGMA_CLI_PROFILE_FROM_FILE) -and ($env:SIGMA_CLI_PROFILE -cne (Get-SigmaFileProfile)))
+  return [bool]($env:SIGMA_CLI_PROFILE -and ($env:SIGMA_CLI_PROFILE -cne $env:SIGMA_CLI_PROFILE_FROM_FILE))
 }
 # In auto mode an explicit profile makes the Sigma CLI the only source: the
 # provider skips the browser keychain and client credentials (no fall-through).

@@ -39,6 +39,8 @@ dm, wmap, plan = (json.load(open(p)) for p in sys.argv[1:])
 assert dm["dialect"] == "bigquery"
 assert "orders" in dm["security"]["models"]
 assert len(wmap) == 6, "expected one workbook-map entry per chart"
+margin = {r["column_id"] for r in plan["column_security"] if r.get("field") == "margin"}
+assert margin == {"col-orders-margin", "ex-orders-margin"}, margin
 assert plan["row_filters"], "expected a translated row filter"
 print("     OK lightdash jaffle-orders DM, workbook, RLS gate")
 PY

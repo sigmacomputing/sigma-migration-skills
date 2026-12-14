@@ -146,10 +146,10 @@ class ProfilePinTest(unittest.TestCase):
         self.assertEqual(os.environ["SIGMA_CLI_PROFILE"], "file-profile")
         self.assertEqual(os.environ["SIGMA_CLI_PROFILE_FROM_FILE"], "file-profile")
 
-    def test_profile_equal_to_file_profile_is_not_pinned(self):
+    def test_explicit_profile_equal_to_file_profile_is_pinned(self):
         os.environ["SIGMA_CLI_PROFILE"] = "file-profile"
         migrate.load_local_env()
-        self.assert_loaded()
+        self.assert_pinned()
 
     def test_profile_equal_to_from_file_marker_is_not_pinned(self):
         os.environ["SIGMA_CLI_PROFILE"] = "earlier-copy"

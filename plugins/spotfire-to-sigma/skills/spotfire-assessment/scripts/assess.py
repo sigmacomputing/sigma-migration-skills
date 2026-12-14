@@ -940,6 +940,12 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         _checked_url(newurl, "Spotfire redirect target")
+        def origin(url):
+            parsed = urllib.parse.urlsplit(url)
+            return parsed.scheme, parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80)
+
+        if origin(req.full_url) != origin(newurl):
+            raise RuntimeError("Spotfire refused a redirect to a different origin")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 

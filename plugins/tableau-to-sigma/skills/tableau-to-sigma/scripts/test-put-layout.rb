@@ -63,8 +63,10 @@ def run_case(live_spec, layout_xml, manifest_entries, band_patches = nil)
     File.write(manifest_path, JSON.generate(manifest_entries))
     File.write("#{layout}.kpi-band-style.json", JSON.generate(band_patches)) if band_patches
 
+    # auth.json points at a loopback stub, which the shared client refuses without the opt-in.
     scrub = { 'SIGMA_API_TOKEN' => nil, 'SIGMA_BASE_URL' => nil,
-              'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work }
+              'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work,
+              'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' }
     out, st = Open3.capture2e(scrub.merge('SIGMA_WORKDIR' => work),
                               'ruby', SCRIPT, '--workbook', 'wb-test', '--layout', layout)
 
@@ -185,7 +187,8 @@ Dir.mktmpdir do |work|
              { 'SIGMA_API_TOKEN' => 'filetok', 'SIGMA_BASE_URL' => "http://127.0.0.1:#{port}" }.to_json)
 
   scrub = { 'SIGMA_API_TOKEN' => nil, 'SIGMA_BASE_URL' => nil,
-            'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work }
+            'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work,
+            'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' } # loopback stub in auth.json
   out3, st3 = Open3.capture2e(scrub.merge('SIGMA_WORKDIR' => work),
                               'ruby', SCRIPT, '--workbook', 'wb-test',
                               '--apply-pivot-totals', '--workdir', work)
@@ -235,7 +238,8 @@ Dir.mktmpdir do |work|
   File.write(File.join(work, 'layout-nav-buttons.json'),
              JSON.generate([{ 'element_id' => 'btn-10', 'dashboard' => 'Overview', 'target_page_name' => 'Detail View' }]))
   scrub = { 'SIGMA_API_TOKEN' => nil, 'SIGMA_BASE_URL' => nil,
-            'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work }
+            'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work,
+            'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' } # loopback stub in auth.json
   out4, st4 = Open3.capture2e(scrub.merge('SIGMA_WORKDIR' => work),
                               'ruby', SCRIPT, '--workbook', 'wb-test', '--layout', layout)
   srv.shutdown

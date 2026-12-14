@@ -15,6 +15,7 @@
 require 'net/http'
 require 'json'
 require 'uri'
+require 'ipaddr'
 
 module LightdashRest
   class Error < StandardError; end
@@ -37,12 +38,19 @@ module LightdashRest
 
     def initialize(base_url:, api_key:, transport: nil)
       @base_url = base_url.to_s.sub(%r{/+\z}, '')
-      host = (URI(@base_url).host rescue nil).to_s
-      if @base_url.start_with?('http://') && !%w[localhost 127.0.0.1 ::1 [::1]].include?(host) && !host.end_with?('.localhost')
-        warn "warning: LIGHTDASH_URL is plain http:// to #{host}; the API key is sent unencrypted. Use https://."
+      uri = URI.parse(@base_url)
+      loopback = loopback_host?(uri.hostname)
+      local_http = uri.scheme == 'http' && loopback && ENV['LIGHTDASH_ALLOW_LOCAL_HTTP'] == '1'
+      unless uri.host && (uri.scheme == 'https' || local_http)
+        if uri.scheme == 'http' && !loopback
+          raise Error, 'LIGHTDASH_URL uses plain HTTP to a remote server, which is not supported. Use https://.'
+        end
+        raise Error, 'LIGHTDASH_URL requires HTTPS. For a local test server, explicitly enable LIGHTDASH_ALLOW_LOCAL_HTTP=1.'
       end
       @api_key = api_key.to_s
       @transport = transport || method(:net_http)
+    rescue URI::InvalidURIError
+      raise Error, 'LIGHTDASH_URL must be a valid HTTPS URL'
     end
 
     def get(path, query: nil)
@@ -58,6 +66,16 @@ module LightdashRest
     end
 
     private
+
+    # True for localhost, *.localhost, and any loopback IP (127.0.0.0/8, ::1; brackets ok).
+    def loopback_host?(host)
+      h = host.to_s.downcase.sub(/\A\[(.*)\]\z/, '\1').chomp('.')
+      return false if h.empty?
+      return true if h == 'localhost' || h.end_with?('.localhost')
+      IPAddr.new(h).loopback?
+    rescue IPAddr::Error, ArgumentError
+      false
+    end
 
     def request(verb, path, body, query)
       uri = URI("#{@base_url}#{path.to_s.start_with?('/') ? path : "/#{path}"}")

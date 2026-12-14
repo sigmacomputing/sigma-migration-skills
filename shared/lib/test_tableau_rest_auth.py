@@ -123,10 +123,10 @@ class TableauExplicitProfileTest(unittest.TestCase):
         loaded = self.load(SIGMA_CLI_PROFILE="work (1)", SIGMA_CLI_PROFILE_FROM_FILE="from-file")
         self.assertNotIn("SIGMA_CLIENT_ID", loaded)
 
-    def test_sourced_file_only_profile_without_marker_is_not_explicit(self):
+    def test_sourced_file_only_profile_without_marker_pins_the_profile(self):
         self.write(self.SETTINGS + "export SIGMA_CLI_PROFILE='from-file'\n")
         loaded = self.load(SIGMA_CLI_PROFILE="from-file")
-        self.assertEqual("org-a-id", loaded["SIGMA_CLIENT_ID"])
+        self.assertNotIn("SIGMA_CLIENT_ID", loaded)
         loaded = self.load(SIGMA_CLI_PROFILE="work (1)")
         self.assertNotIn("SIGMA_CLIENT_ID", loaded)
 

@@ -59,8 +59,8 @@
 # loop of reruns. After a completed extraction the input fingerprint (content digest of
 # --pbix, or --tmsl + --pbir, plus the extractor scripts) is recorded in
 # <WORK>/run-provenance.json; a rerun whose fingerprint matches skips extraction
-# automatically and says so on the PHASE TIMINGS line. --reuse-extract skips it whenever the
-# extracted files (model.bim, signals.json, report-layout.json) are in <WORK>;
+# automatically and says so on the PHASE TIMINGS line. --reuse-extract accepts existing Fabric extracts. A local
+# PBIX always requires a matching fingerprint before its permissions can be reused;
 # --no-reuse-extract always extracts. See lib/pbi_extract_cache.rb.
 #
 # --probe-sources (OPT-IN, recommended for import / NativeQuery models): before the data model
@@ -257,7 +257,7 @@ OptionParser.new do |o|
   # Debugging escape hatches for the two deterministic fixers. Both are ON by
   # default and write an audit file (name-sanitize.json / dm-resolver.json).
   # Rerun cache for the Phase 0/1 extraction (see the header comment).
-  o.on('--reuse-extract', 'skip Phase 0/1 extraction when the extracted files are already in the work dir') { opts[:reuse_extract] = true }
+  o.on('--reuse-extract', 'reuse existing extracts (a local PBIX requires a matching fingerprint)') { opts[:reuse_extract] = true }
   o.on('--no-reuse-extract', 'always re-extract (ignore the automatic fingerprint-match reuse)') { opts[:no_reuse_extract] = true }
   # Pre-POST Custom SQL probe (opt-in; see the header comment).
   o.on('--probe-sources', 'probe Custom SQL elements against the warehouse before the DM POST (needs --connection + --folder)') { opts[:probe_sources] = true }

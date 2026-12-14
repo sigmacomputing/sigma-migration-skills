@@ -58,11 +58,13 @@ class SigmaExportPngAuthTest(unittest.TestCase):
         post_auth = []
         get_auth = []
 
-        def fake_post(url, headers, json, timeout):
+        def fake_post(url, headers, json, timeout, allow_redirects):
+            self.assertFalse(allow_redirects)
             post_auth.append(headers["Authorization"])
             return post_responses.pop(0)
 
-        def fake_get(url, headers, timeout):
+        def fake_get(url, headers, timeout, allow_redirects):
+            self.assertFalse(allow_redirects)
             get_auth.append(headers["Authorization"])
             return get_responses.pop(0)
 
@@ -99,7 +101,8 @@ class SigmaExportPngAuthTest(unittest.TestCase):
             Response(200, body=PNG, content_type="image/png"),
         ]
 
-        def fake_get(url, headers, timeout):
+        def fake_get(url, headers, timeout, allow_redirects):
+            self.assertFalse(allow_redirects)
             response = get_responses.pop(0)
             if isinstance(response, Exception):
                 raise response
