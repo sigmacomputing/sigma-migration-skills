@@ -29,6 +29,7 @@ class CollectParityActualsTest(unittest.TestCase):
                 "SIGMA_API_TOKEN",
                 "SIGMA_CLIENT_ID",
                 "SIGMA_CLIENT_SECRET",
+                "SIGMA_ALLOW_INSECURE_BASE_URL",
             )
         }
 
@@ -236,6 +237,7 @@ class CollectParityActualsTest(unittest.TestCase):
 
     def test_browser_only_transport_refreshes_once_on_401(self):
         os.environ["SIGMA_BASE_URL"] = "https://stub.invalid"
+        os.environ["SIGMA_ALLOW_INSECURE_BASE_URL"] = "1"  # stub host: opt in past the host check
         os.environ.pop("SIGMA_CLIENT_ID", None)
         os.environ.pop("SIGMA_CLIENT_SECRET", None)
         state = {"token": "stale", "refreshes": 0, "calls": []}

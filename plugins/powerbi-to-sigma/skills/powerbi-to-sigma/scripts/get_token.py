@@ -118,42 +118,10 @@ _PROFILE_PINNED_KEYS = frozenset(
 _PROFILE_FROM_FILE_VAR = "SIGMA_CLI_PROFILE_FROM_FILE"
 
 
-def _settings_file_profile(path=None):
-    """The SIGMA_CLI_PROFILE value written in the settings file ("" if none).
-
-    Reads only that one key, with the loaders' line and quoting rules (last
-    assignment wins, as when the file is sourced); nothing else is loaded."""
-    env_path = path or _NEUTRAL_ENV
-    value = ""
-    try:
-        with open(env_path, encoding="utf-8") as handle:
-            for raw_line in handle:
-                line = raw_line.strip()
-                if line.startswith("export "):
-                    line = line[7:].strip()
-                if not line.startswith("SIGMA_CLI_PROFILE="):
-                    continue
-                try:
-                    values = shlex.split(line.split("=", 1)[1], posix=True)
-                except ValueError:
-                    continue
-                if len(values) == 1:
-                    value = values[0].strip()
-    except OSError:
-        return ""
-    return value
-
-
-def _profile_is_explicit(path=None):
-    """True when SIGMA_CLI_PROFILE was chosen by the caller.
-
-    Not explicit: a profile the settings-file loaders copied in (recorded in
-    SIGMA_CLI_PROFILE_FROM_FILE), or one that equals the settings file's own
-    value, e.g. a plain shell that ran `source ~/.sigma-migration/env`."""
+def _profile_is_explicit():
+    """Only a loader that supplied the profile can mark it as inherited."""
     profile = os.environ.get("SIGMA_CLI_PROFILE", "").strip()
-    if not profile or profile == os.environ.get(_PROFILE_FROM_FILE_VAR, "").strip():
-        return False
-    return profile != _settings_file_profile(path)
+    return bool(profile) and profile != os.environ.get(_PROFILE_FROM_FILE_VAR, "").strip()
 
 
 class TokenProviderError(RuntimeError):
@@ -203,7 +171,7 @@ def _load_neutral_env(path=None):
     env_path = path or _NEUTRAL_ENV
     if not os.path.isfile(env_path):
         return
-    pinned = _profile_is_explicit(env_path)
+    pinned = _profile_is_explicit()
     with open(env_path, encoding="utf-8") as handle:
         for raw_line in handle:
             line = raw_line.strip()
@@ -434,12 +402,90 @@ def _keychain_backend(platform=None):
     return None
 
 
+# macOS Keychain access deliberately goes through /usr/bin/security, not the
+# Security framework (ctypes). An item created by SecKeychainAddGenericPassword
+# gets a default ACL that trusts only the creating binary, so a different
+# python3 (e.g. after a Homebrew upgrade) or the `security` CLI could not read
+# it silently: it needs a GUI prompt, or fails (exit 128) under an agent, SSH or
+# CI. Items created by /usr/bin/security trust /usr/bin/security, so every
+# reader works regardless of which interpreter wrote them. To keep the secret
+# off the process argument list, writes feed the command to `security -i` on
+# stdin instead of passing `-w <value>` in argv.
+#
+# SECURITY BOUNDARY: `security -i` does NOT reject an over-long stdin line. At
+# 4096 characters it splits the line and runs the remainder as a SEPARATE
+# command (probe: 'A'*4094 + ' zztail' printed `unknown command "zztail"`). A
+# quoted value ending in `" ; <cmd>` could therefore execute <cmd>. This cap is
+# what prevents that: it bounds the FULL command line sent (verb, flags,
+# account, service and value), not just the value, and must stay below 4095.
+# Real Sigma tokens are far under it (access token 1415 chars, refresh token
+# 289 chars measured), so there is no reason to raise it.
+_SECURITY_LINE_MAX = 4000
+_SECURITY_BIN = "/usr/bin/security"
+
+# Why the last _macos_set refused (a short, value-free sentence), or None.
+_last_refusal = None
+
+
+def _refuse(name, reason):
+    """Record and print (stderr, one line) why an item was refused. Never the value."""
+    global _last_refusal
+    _last_refusal = f"keychain item sigma-api:{name} not stored: {reason}"
+    print(_last_refusal, file=sys.stderr)
+    return False
+
+
+def _unsupported_class(text):
+    """Name the character class that makes text unrepresentable, never its content."""
+    if any(ch in "\r\n" for ch in text):
+        return "newline or carriage return"
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
+        return "control characters"
+    return "non-ASCII characters"
+
+
+def _security_quote(text):
+    """Quote text as one double-quoted `security -i` token, or return None.
+
+    Inside double quotes `security -i` only treats backslash and double quote
+    specially (backslash escapes either); spaces, ', $, ` and # are literal.
+    Only printable ASCII is accepted: a newline would end the command, and
+    `find-generic-password -w` prints values with control or non-ASCII bytes
+    as hex, so they could not round-trip.
+    """
+    if not all(" " <= ch <= "~" for ch in text):
+        return None
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _macos_set(name, value):
+    global _last_refusal
+    _last_refusal = None
+    account = _security_quote(getpass.getuser())
+    service = _security_quote(f"sigma-api:{name}")
+    secret = _security_quote(value)
+    if account is None or service is None:
+        return _refuse(name, "account or item name has unsupported characters")
+    if secret is None:
+        return _refuse(name, f"value has unsupported characters ({_unsupported_class(value)}; "
+                             f"length {len(value)})")
+    line = f"add-generic-password -U -a {account} -s {service} -w {secret}\n"
+    if len(line) > _SECURITY_LINE_MAX:
+        return _refuse(name, f"value too long (length {len(value)}; the quoted command line "
+                             f"would be {len(line)} characters, limit {_SECURITY_LINE_MAX})")
+    proc = subprocess.run(
+        [_SECURITY_BIN, "-i"], input=line, capture_output=True, text=True, check=False
+    )
+    # `security -i` can report a failed inner command only on stderr.
+    return proc.returncode == 0 and "returned" not in proc.stderr
+
+
 def _kc_get(backend, name):
     try:
         if backend == "macos":
             proc = subprocess.run(
                 [
-                    "security",
+                    _SECURITY_BIN,
                     "find-generic-password",
                     "-a",
                     getpass.getuser(),
@@ -466,22 +512,7 @@ def _kc_get(backend, name):
 def _kc_set(backend, name, value):
     try:
         if backend == "macos":
-            proc = subprocess.run(
-                [
-                    "security",
-                    "add-generic-password",
-                    "-U",
-                    "-a",
-                    getpass.getuser(),
-                    "-s",
-                    f"sigma-api:{name}",
-                    "-w",
-                    value,
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            return _macos_set(name, value)
         else:
             proc = subprocess.run(
                 [
@@ -595,12 +626,14 @@ def _mint_browser_refresh(base, now=None):
         if not isinstance(new_refresh, str) or not _kc_set(
             backend, "refresh-token", new_refresh
         ):
+            reason = f" ({_last_refusal})" if _last_refusal else ""
             raise BrowserUnavailable(
                 "the refresh token rotated but its replacement could not be "
-                "stored safely; re-run browser-login.sh",
+                f"stored safely{reason}; re-run browser-login.sh",
                 warn=True,
             )
 
+    # A refused/failed cache write is non-fatal; _macos_set already said why on stderr.
     _cache_access_token(backend, token, minted_at, cache_expiry)
     return TokenResult(base, token, minted_at, "browser")
 
@@ -863,7 +896,7 @@ def _write_auth_json(workdir, result):
 
 
 def _print_exports(result):
-    if not os.environ.get("SIGMA_BASE_URL"):
+    if result.base_url and not os.environ.get("SIGMA_BASE_URL"):
         # The host came from the Sigma CLI profile; hand it to eval callers.
         print(f"export SIGMA_BASE_URL={result.base_url}")
     print(f"export SIGMA_API_TOKEN={result.token}")
@@ -892,10 +925,20 @@ def main(argv=None):
         choices=AUTH_MODES,
         help="override SIGMA_AUTH_MODE (auto, browser, sigma-cli, client-credentials)",
     )
+    keychain_items = ("client-id", "token-url", "refresh-token", "access-token", "access-minted-at", "access-expiry")
+    keychain = parser.add_mutually_exclusive_group()
+    keychain.add_argument("--store-macos-item", choices=keychain_items, help=argparse.SUPPRESS)
+    keychain.add_argument("--refresh-browser-session", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.store_macos_item:
+        return 0 if sys.platform == "darwin" and _kc_set("macos", args.store_macos_item, sys.stdin.read()) else 1
 
     try:
-        result = mint_token(args.auth_mode)
+        if args.refresh_browser_session and not os.environ.get("SIGMA_BASE_URL"):
+            # The standalone refresh helper also supports an existing keychain-only session.
+            result = _mint_browser_refresh("")
+        else:
+            result = mint_token("browser" if args.refresh_browser_session else args.auth_mode)
         wrote = False
         if args.workdir:
             auth_path = _write_auth_json(args.workdir, result)

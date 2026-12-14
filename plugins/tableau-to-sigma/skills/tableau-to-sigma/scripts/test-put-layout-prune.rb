@@ -100,8 +100,10 @@ def run_put(live_spec, prune_records)
     File.write("#{layout}.prune-elements.json", JSON.pretty_generate(
       'version' => 1, 'elements' => prune_records))
 
+    # auth.json points at a loopback stub, which the shared client refuses without the opt-in.
     scrub = { 'SIGMA_API_TOKEN' => nil, 'SIGMA_BASE_URL' => nil,
-              'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work }
+              'SIGMA_CLIENT_ID' => nil, 'SIGMA_CLIENT_SECRET' => nil, 'HOME' => work,
+              'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' }
     out, st = Open3.capture2e(scrub.merge('SIGMA_WORKDIR' => work),
                               'ruby', SCRIPT, '--workbook', 'wb-test', '--layout', layout)
     [out, st, put_bodies]

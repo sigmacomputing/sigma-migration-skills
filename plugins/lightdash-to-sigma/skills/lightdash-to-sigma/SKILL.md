@@ -191,6 +191,8 @@ A migration is not done until parity is green and `assert-phase6-ran.rb` passes.
 
 ## Security: RLS / CLS (C9)
 
+Use HTTPS for `LIGHTDASH_URL`. For a loopback test server, set `LIGHTDASH_ALLOW_LOCAL_HTTP=1`.
+
 ```bash
 ruby scripts/detect-rls.rb --envelope dm.json --out rls-plan.json [--ack] [--ack-complex REASON]
 ruby scripts/apply-sigma-rls.rb --plan rls-plan.json --out rls-steps.json

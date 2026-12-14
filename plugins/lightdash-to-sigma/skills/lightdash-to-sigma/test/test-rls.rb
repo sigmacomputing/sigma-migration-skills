@@ -118,7 +118,7 @@ class RlsTest < Minitest::Test
       _o, _e, st = apply.call
       assert_equal 0, st.exitstatus
       steps = JSON.parse(File.read(File.join(dir, 'rls-steps.json')))
-      assert_equal %w[create-user-attribute data-model-row-filter column-security], steps['steps'].map { |s| s['step'] }
+      assert_equal %w[create-user-attribute data-model-row-filter column-security column-security], steps['steps'].map { |s| s['step'] }
       assert_equal 'plan', steps['mode']
       _o, _e, st = apply.call('--apply', env: { 'SIGMA_API_TOKEN' => '' })
       assert_equal 2, st.exitstatus

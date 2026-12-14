@@ -101,7 +101,8 @@ def run_export(dir, extra_env = {})
   File.write(File.join(stub_dir, 'http.rb'), NET_HTTP_STUB)
   out_dir = File.join(dir, 'out')
   Open3.capture3(
-    { 'SIGMA_BASE_URL' => 'https://stub.invalid', 'SIGMA_API_TOKEN' => 'stub-token' }.merge(extra_env),
+    { 'SIGMA_BASE_URL' => 'https://stub.invalid', 'SIGMA_API_TOKEN' => 'stub-token',
+      'SIGMA_ALLOW_INSECURE_BASE_URL' => '1' }.merge(extra_env), # stub host: opt in past the host check
     RbConfig.ruby, '-I', File.join(dir, 'stub'), SCRIPT,
     '--workbook', 'wb-test', '--out-dir', out_dir
   )

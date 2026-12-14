@@ -813,6 +813,8 @@ jobs:
             plugins/omni-to-sigma/skills/omni-to-sigma/test/test-convert-dm.rb
             plugins/omni-to-sigma/skills/omni-to-sigma/test/test-build-workbook.rb
             plugins/omni-to-sigma/skills/omni-to-sigma/test/test-omni-pipeline.rb
+            plugins/omni-to-sigma/skills/omni-to-sigma/test/test-omni-rest.rb
+            plugins/omni-to-sigma/skills/omni-to-sigma/test/test-detect-rls.rb
             plugins/lightdash-to-sigma/skills/lightdash-to-sigma/test/test-lightdash-formula.rb
             plugins/lightdash-to-sigma/skills/lightdash-to-sigma/test/test-lightdash-rest.rb
             plugins/lightdash-to-sigma/skills/lightdash-to-sigma/test/test-fixture-consistency.rb

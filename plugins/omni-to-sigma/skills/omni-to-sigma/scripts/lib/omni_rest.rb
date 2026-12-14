@@ -5,16 +5,38 @@
 require 'net/http'
 require 'json'
 require 'uri'
+require 'ipaddr'
 
 module OmniRest
   class Error < StandardError; end
 
   module_function
 
+  # True for localhost, *.localhost, and any loopback IP (127.0.0.0/8, ::1; brackets ok).
+  def loopback_host?(host)
+    h = host.to_s.downcase.sub(/\A\[(.*)\]\z/, '\1').chomp('.')
+    return false if h.empty?
+    return true if h == 'localhost' || h.end_with?('.localhost')
+    IPAddr.new(h).loopback?
+  rescue IPAddr::Error, ArgumentError
+    false
+  end
+
   def base_url
     raw = ENV.fetch('OMNI_BASE_URL') { raise Error, 'OMNI_BASE_URL not set' }.to_s.strip
     raise Error, 'OMNI_BASE_URL is empty' if raw.empty?
-    raw.end_with?('/') ? raw.chomp('/') : raw
+    uri = URI.parse(raw)
+    loopback = loopback_host?(uri.hostname)
+    local_http = uri.scheme == 'http' && loopback && ENV['OMNI_ALLOW_LOCAL_HTTP'] == '1'
+    unless uri.host && (uri.scheme == 'https' || local_http)
+      if uri.scheme == 'http' && !loopback
+        raise Error, 'OMNI_BASE_URL uses plain HTTP to a remote server, which is not supported. Use https://.'
+      end
+      raise Error, 'OMNI_BASE_URL requires HTTPS. For a local test server, explicitly enable OMNI_ALLOW_LOCAL_HTTP=1.'
+    end
+    raw.chomp('/')
+  rescue URI::InvalidURIError
+    raise Error, 'OMNI_BASE_URL must be a valid HTTPS URL'
   end
 
   def token

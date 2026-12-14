@@ -1,5 +1,5 @@
 msal>=1.37.0,<1.38
-requests
+requests>=2.33.0,<3
 truststore>=0.10.4,<0.11
 
 # OPTIONAL — LOCAL .pbix model extraction ONLY (extract-model-pbix.py /

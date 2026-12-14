@@ -287,6 +287,11 @@ class TransportSafetyTest(unittest.TestCase):
             proxied = ASSESS._spotfire_opener(_ssl.create_default_context()).handlers
         self.assertTrue(any(isinstance(h, ASSESS.urllib.request.ProxyHandler) for h in proxied))
 
+    def test_redirect_to_a_second_https_origin_is_refused(self):
+        req = ASSESS.urllib.request.Request("https://spotfire.example/a")
+        with self.assertRaisesRegex(RuntimeError, "different origin"):
+            ASSESS._SafeRedirect().redirect_request(req, None, 302, "Found", {}, "https://other.example/b")
+
     def test_redirect_to_plain_http_is_refused(self):
         handler = ASSESS._SafeRedirect()
         req = ASSESS.urllib.request.Request("https://spotfire.example/a")

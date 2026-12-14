@@ -12,13 +12,13 @@
 # --pbix (or --tmsl and --pbir), the --name and warehouse dialect the model extraction bakes into model.bim, the pbixray version, and
 # a digest of the extractor scripts AND the catalogs they load (an upgraded extractor must
 # never be served stale output). On the next run the extraction is skipped when
-#   * --reuse-extract is given and the extracted files are on disk, or
+#   * --reuse-extract is given for a Fabric extract and the extracted files are on disk, or
 #   * the recorded fingerprint equals the current one and the extracted files are on disk,
 # and --no-reuse-extract always extracts. A fingerprint is only recorded after the
 # extraction finished, so an interrupted run never leaves a cache behind.
 #
-# Large inputs: files over SAMPLE_ABOVE bytes are digested from size + mtime + the first and
-# last SAMPLE_BYTES (a full read of a multi-GB .pbix would eat the saving).
+# Large Fabric inputs use the file size, modification time, and the first and last
+# SAMPLE_BYTES. A PBIX requires a digest of the entire file because it carries permissions.
 #
 # Ruby 2.6 floor: no filter_map / tally / except / endless defs.
 require 'json'
@@ -40,11 +40,11 @@ module PbiExtractCache
   # invalidate the cache just like a script edit.
   EXTRACTOR_DATA_FILES = %w[refs/catalogs/viz-kind.json refs/catalogs/custom-visual.json].freeze
 
-  def file_digest(path)
+  def file_digest(path, full: false)
     return nil unless path && File.file?(path)
 
     size = File.size(path)
-    return "sha256:#{Digest::SHA256.file(path).hexdigest}" if size <= SAMPLE_ABOVE
+    return "sha256:#{Digest::SHA256.file(path).hexdigest}" if full || size <= SAMPLE_ABOVE
 
     sha = Digest::SHA256.new
     File.open(path, 'rb') do |f|
@@ -89,7 +89,7 @@ module PbiExtractCache
   def fingerprint(pbix:, tmsl:, pbir:, name:, scripts_dir:, dialect: nil, pbixray: nil)
     if pbix
       route = 'pbix'
-      inputs = { 'pbix' => file_digest(pbix) }
+      inputs = { 'pbix' => file_digest(pbix, full: true) }
     else
       route = 'tmsl-pbir'
       inputs = { 'tmsl' => file_digest(tmsl), 'pbir' => file_digest(pbir) }
@@ -148,6 +148,10 @@ module PbiExtractCache
                                              .map { |f| File.basename(f) }
         return { 'reuse' => false, 'mode' => nil,
                  'reason' => "--reuse-extract given but #{missing.join(', ')} not in #{work}; extracting" }
+      end
+      if route == 'pbix' && !same?(prior, current)
+        return { 'reuse' => false, 'mode' => nil,
+                 'reason' => 'PBIX permissions must be read again because the source or extractor fingerprint changed' }
       end
       why = if prior.nil? then 'no input fingerprint recorded'
             elsif same?(prior, current) then 'input fingerprint matches'

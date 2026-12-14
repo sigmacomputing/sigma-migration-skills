@@ -394,7 +394,7 @@ fc_rc=$?
 check $? "an explicit profile ignores settings-file-only client credentials in client-credentials mode"
 
 # S1: a plain shell that ran `source ~/.sigma-migration/env` has the file's own
-# profile in the environment with no FROM_FILE marker: not explicit.
+# profile in the environment with no FROM_FILE marker: the caller selected it.
 mkdir -p "$TMP/home-sourced/.sigma-migration"
 cat > "$TMP/home-sourced/.sigma-migration/env" <<'ENVFILE'
 export SIGMA_CLI_PROFILE='from-file'
@@ -404,8 +404,8 @@ export SIGMA_CLIENT_SECRET='org-a-secret'
 ENVFILE
 "${cli_env[@]}" HOME="$TMP/home-sourced" SIGMA_CLI_PROFILE="from-file" FAKE_SIGMA_AUTH="FAILED" \
   bash "$HERE/doctor.sh" --workdir "$TMP/cli-sourced" >"$TMP/cli-sourced.out" 2>&1
-[ "$(cli_method "$TMP/cli-sourced/doctor.json")" = "client-credentials" ]
-check $? "a sourced file-only profile (no marker) keeps the client-credentials fallback"
+[ "$(cli_method "$TMP/cli-sourced/doctor.json")" = "none" ]
+check $? "an unmarked profile matching the file refuses credential fallback"
 "${cli_env[@]}" HOME="$TMP/home-sourced" SIGMA_CLI_PROFILE="work (1)" FAKE_SIGMA_AUTH="FAILED" \
   bash "$HERE/doctor.sh" --workdir "$TMP/cli-sourced-diff" >"$TMP/cli-sourced-diff.out" 2>&1
 [ "$(cli_method "$TMP/cli-sourced-diff/doctor.json")" = "none" ]
