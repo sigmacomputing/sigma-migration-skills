@@ -67,11 +67,11 @@
 | Shipping: Sales Amount | kpi-chart: Sales Amount (2) | Sales, Shipping | built as kpi-chart on page 'Shipping', reading 'Sales' |
 | Shipping: Sales by ship month and order month | (none) |  | dropped: class D visual held back (not built): needs two relationship paths to Date: the active relationship, Date (ShipDateKey); Sigma reads one path per element |
 | Shipping: Sales by Ship Date by Store Region | bar-chart: Sales by Ship Date by Store Region | Sales, Shipping | built as bar-chart on page 'Shipping', reading 'Sales' |
-| Shipping: Channel: ship date vs order date | table: Channel: ship date vs order date | Sales, Shipping | built as table on page 'Shipping', reading 'Sales' |
+| Shipping: Channel: ship date vs order date | pivot-table: Channel: ship date vs order date | Sales, Shipping | built as pivot-table on page 'Shipping', reading 'Sales' |
 | Slicers: Sales Amount | kpi-chart: Sales Amount (3) | Sales, Slicers | built as kpi-chart on page 'Slicers', reading 'Sales' |
 | Slicers: Units | kpi-chart: Units (2) | Sales, Slicers | built as kpi-chart on page 'Slicers', reading 'Sales' |
 | Slicers: Sales Amount by Store Region | bar-chart: Sales Amount by Store Region | Sales, Slicers | built as bar-chart on page 'Slicers', reading 'Sales' |
-| Slicers: Brand: sales and units | table: Brand: sales and units | Sales, Slicers | built as table on page 'Slicers', reading 'Sales' |
+| Slicers: Brand: sales and units | pivot-table: Brand: sales and units | Sales, Slicers | built as pivot-table on page 'Slicers', reading 'Sales' |
 | Trends: Sales Amount | kpi-chart: Sales Amount (4) | Sales, Trends | built as kpi-chart on page 'Trends', reading 'Sales' |
 | Trends: Sales YTD | kpi-chart: Sales YTD | Sales by month, Trends | built as kpi-chart on page 'Trends', reading 'Sales by month' |
 | Trends: Sales QTD | kpi-chart: Sales QTD | Sales by quarter (quarter reset), Trends | built as kpi-chart on page 'Trends', reading 'Sales by quarter (quarter reset)' |
@@ -82,11 +82,11 @@
 | Trends: Sales Amount vs prior year by month | line-chart: Sales Amount vs prior year by month | Sales by month, Trends | built as line-chart on page 'Trends', reading 'Sales by month' |
 | Trends: Sales YTD and YTD (As Of) by month | (none) |  | dropped: class D visual held back (not built): Sales YTD (As Of) is an as-of measure, which Power BI holds flat across the Date table (its CALCULATE filter replaces the Date filter), and this visual binds Date.Month Start; Sigma would plot one value per group; held back (class D) |
 | Trends: Sales Amount and prior year by year | bar-chart: Sales Amount and prior year by year | Sales by month, Trends | built as bar-chart on page 'Trends', reading 'Sales by month' |
-| Trends: Quarter: sales, QTD, YoY | table: Quarter: sales, QTD, YoY | Sales by quarter (quarter reset), Trends | built as table on page 'Trends', reading 'Sales by quarter (quarter reset)'; degraded: field(s) Sales.Sales YoY % not reachable on master 'Sales by quarter (quarter reset)' — dropped; dropped: field(s) Sales YoY % could not be resolved to a master column — dropped (would have shipped as a type=error column) |
+| Trends: Quarter: sales, QTD, YoY | table: Quarter: sales, QTD, YoY | Sales by quarter (quarter reset), Trends | built as table on page 'Trends', reading 'Sales by quarter (quarter reset)'; degraded: field(s) Sales.Sales YoY % not reachable on master 'Sales by quarter (quarter reset)' — dropped; approximated: Power BI shows a Total row under this 3-dimension table; the Sigma table is flat and grouped, which has no total row (a pivot would nest the dimensions instead of listing them flat); dropped: field(s) Sales YoY % could not be resolved to a master column — dropped (would have shipped as a type=error column) |
 | Rolling: Sales R28 | kpi-chart: Sales R28 | Sales – rolling 28 days by day, Rolling | built as kpi-chart on page 'Rolling', reading 'Sales – rolling 28 days by day' |
 | Rolling: Sales Amount | kpi-chart: Sales Amount (5) | Sales, Rolling | built as kpi-chart on page 'Rolling', reading 'Sales' |
 | Rolling: Sales R28 by day | line-chart: Sales R28 by day | Sales – rolling 28 days by day, Rolling | built as line-chart on page 'Rolling', reading 'Sales – rolling 28 days by day' |
-| Rolling: Store Region: R28 and sales | table: Store Region: R28 and sales | Sales, Rolling | built as table on page 'Rolling', reading 'Sales'; degraded: field(s) Sales.Sales R28 not reachable on master 'Sales' — dropped; dropped: field(s) Sales R28 could not be resolved to a master column — dropped (would have shipped as a type=error column) |
+| Rolling: Store Region: R28 and sales | table: Store Region: R28 and sales | Sales, Rolling | built as table on page 'Rolling', reading 'Sales'; degraded: field(s) Sales.Sales R28 not reachable on master 'Sales' — dropped; approximated: Power BI shows a Total row under this 2-dimension table; the Sigma table is flat and grouped, which has no total row (a pivot would nest the dimensions instead of listing them flat); dropped: field(s) Sales R28 could not be resolved to a master column — dropped (would have shipped as a type=error column) |
 | Rolling: Sales R28 by Customer Region | bar-chart: Sales R28 by Customer Region | Sales – rolling 28 days by day, Rolling | built as bar-chart on page 'Rolling', reading 'Sales – rolling 28 days by day' |
 
 ## Slicers (15)

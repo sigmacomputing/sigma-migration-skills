@@ -17,7 +17,7 @@ Classic report layout shape (report.json == .pbix Report/Layout):
   sections[] : { name, displayName, width, height, visualContainers[] }
     visualContainers[] : { x, y, width, height, z, config(JSON string) }
       config : { name, singleVisual:{ visualType, projections:{Role:[{queryRef}]},
-                                      objects:{ title[], general[] (textbox) } } }
+                                      objects:{ general[] (textbox) }, vcObjects:{ title[] } } }
 
 Usage (any ONE of the three inputs):
   # from a Fabric getDefinition report.json (UTF-8) — original behavior
@@ -283,7 +283,9 @@ def _drill_signal(sv, vt=None):
 
 
 def _title(sv):
-    for it in sv.get("objects", {}).get("title", []):
+    # singleVisual.vcObjects.title is the visual CONTAINER title Power BI renders; objects.title is not
+    # a property a visual has and is ignored. No text (hidden / auto title) -> None: the builder derives it.
+    for it in (sv.get("vcObjects") or {}).get("title", []):
         props = it.get("properties", {})
         show = props.get("show", {}).get("expr", {}).get("Literal", {}).get("Value")
         t = props.get("text", {}).get("expr", {}).get("Literal", {}).get("Value")

@@ -860,15 +860,20 @@ def title_leaf(qr, fallback = nil)
   words.map { |w| w =~ /\A[A-Z0-9]+\z/ && w.length > 3 ? w.capitalize : w }.join(' ')
 end
 
-# True when a dimension queryRef is date-shaped (date hierarchy / date-named
-# column) — those visuals read better as "<Measure> Over Time".
-def dateish_qr?(qr)
-  qr.to_s =~ /variation|hierarchy|\b(date|month|year|quarter|week|day)\b/i
+# Power BI's list grammar in an auto title: "A", "A and B", "A, B, and C".
+def pbi_title_list(names)
+  case names.length
+  when 0, 1 then names.first
+  when 2 then names.join(' and ')
+  else "#{names[0..-2].join(', ')}, and #{names.last}"
+  end
 end
 
-# "Absence Count by Department" / "Hours by Location" / "Hires Over Time" —
-# derived purely from the visual's role projections. Returns nil only when the
-# visual has no usable bindings (caller falls back to the kind label).
+# "Absence Count by Department" / "Hours by Location" / "Hours and Heads by Month" —
+# Power BI's own auto title for an untitled chart, derived purely from the visual's role
+# projections ("<measures> by <fields>", a legend field joining the fields; a date-shaped
+# category is just a field). Returns nil only when the visual has no usable bindings
+# (caller falls back to the kind label).
 def derived_title(rec, kind)
   b = rec['bindings'] || {}
   vals = b['Values'] || b['Y'] || []
@@ -891,11 +896,11 @@ def derived_title(rec, kind)
     y = title_leaf((b['Y'] || []).first)
     x && y ? "#{y} vs #{x}" : (y || x)
   else # bar/line/area/combo/pie/donut
-    dim = dims.first || (b['Legend'] || []).first
-    v = title_leaf(vals.first || (b['Y2'] || []).first)
-    d = title_leaf(dim)
+    legend = (b['Series'] || b['Legend'] || []).first
+    v = pbi_title_list((vals + (b['Y2'] || [])).map { |q| title_leaf(q) }.compact.uniq)
+    d = pbi_title_list([dims.first || legend, (legend if dims.first)].compact.map { |q| title_leaf(q) }.compact.uniq)
     return v || d if v.nil? || d.nil?
-    dateish_qr?(dim) ? "#{v} Over Time" : "#{v} by #{d}"
+    "#{v} by #{d}"
   end
 end
 
@@ -2797,15 +2802,26 @@ def build_element_raw(rec, fields, masters, extra_data = [], forced_master = nil
       # `table` can't render one, but a pivot-table can. When PBI showed totals,
       # re-express the grouped table as a pivot (rowsBy=dims, values=measures) so
       # the total row survives — matches PBI's tableEx/matrix Total row.
-      # A tableEx is a FLAT table in the source and stays a flat Sigma table (only a matrix /
-      # pivotTable is a pivot); its total row is not reproduced.
-      if rec['show_totals'] && !%w[tableEx tableExV2].include?(rec['visual_type'].to_s)
+      # A tableEx is a FLAT table in the source. A pivot with ONE row level reads like the grouped
+      # flat table plus the Total row, so a one-dimension tableEx still becomes a pivot (the earlier
+      # large-report rework had dropped the Total row of every tableEx). With several dimensions a pivot NESTS the
+      # levels (and subtotals), unlike the flat source, so a multi-dimension tableEx stays a flat
+      # grouped table: report the missing Total row instead of dropping it silently.
+      tableex = %w[tableEx tableExV2].include?(rec['visual_type'].to_s)
+      if rec['show_totals'] && (!tableex || group_ids.size == 1)
         el['kind'] = 'pivot-table'
         el.delete('groupings')
         el['rowsBy'] = group_ids.map { |id| { 'columnId' => id } }
         el['columnsBy'] = []
         el['values'] = calc_ids
         el['totals'] = pbi_totals_block
+      elsif rec['show_totals'] && tableex
+        record_unresolved(visual: name, pbi_type: rec['visual_type'], sigma_kind: 'table',
+                          severity: 'approximated', recoverable: false,
+                          role_class: 'table', visual_id: rec['visual_id'],
+                          detail: "Power BI shows a Total row under this #{group_ids.size}-dimension table; the Sigma table is " \
+                                  'flat and grouped, which has no total row (a pivot would nest the dimensions instead of listing them flat)',
+                          action: 'Accept the missing Total row, or rebuild it as a pivot-table (rowsBy = the dimensions) if nested levels are acceptable.')
       end
     end
   when 'pivot-table'
@@ -3642,10 +3658,13 @@ pages_xml = signals['pages'].map do |pg|
       txt = r && r['text'].to_s.strip
       title_like = txt && txt != '' && r['h'].to_f >= 40 && r['y'].to_f < 120
       # The page header is the PBI PAGE display name. A first textbox is promoted into the header
-      # only when it repeats that name (or the page name is a generic auto-name like "Page 1");
-      # one titled anything else ("Key Figures") is a section text element and stays put.
+      # only when its FIRST LINE repeats that name (case/whitespace-insensitive), or the page name is
+      # a generic auto-name like "Page 1"; one titled anything else ("Key Figures") is a section text
+      # element and stays put. A title + subtitle textbox ("<page name>\n<subtitle>") qualifies on its
+      # first line, and its remaining lines become the header's subtitle (SigmaLayout.header_text_el).
+      first_line = ->(t) { t.to_s.lines.map { |l| l.strip.gsub(/\s+/, ' ') }.find { |l| !l.empty? }.to_s.downcase }
       if hdr_text_id.nil? && title_like &&
-         (SigmaLayout.generic_title?(pg['page_title']) || txt.casecmp(pg['page_title'].to_s.strip).zero?)
+         (SigmaLayout.generic_title?(pg['page_title']) || first_line.call(txt) == first_line.call(pg['page_title']))
         hdr_text_id = it[0]
         drop << it[0]
       elsif title_like

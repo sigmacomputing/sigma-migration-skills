@@ -1,0 +1,1134 @@
+{
+  "masters": {
+    "ORDER_FACT": {
+      "id": "master-8bf1a74b",
+      "element_id": "AAAAAAAAAB",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-8f52f6e987",
+          "name": "Order Id",
+          "formula": "[ORDER_FACT/Order Id]"
+        },
+        {
+          "id": "mc-a4f8eddacd",
+          "name": "Customer Key",
+          "formula": "[ORDER_FACT/Customer Key]"
+        },
+        {
+          "id": "mc-d74bd9132c",
+          "name": "Product Key",
+          "formula": "[ORDER_FACT/Product Key]"
+        },
+        {
+          "id": "mc-3e0c716e99",
+          "name": "Order Store Key",
+          "formula": "[ORDER_FACT/Order Store Key]"
+        },
+        {
+          "id": "mc-c1582cb177",
+          "name": "Order Date Key",
+          "formula": "[ORDER_FACT/Order Date Key]"
+        },
+        {
+          "id": "mc-b644e4d984",
+          "name": "Promo Key",
+          "formula": "[ORDER_FACT/Promo Key]"
+        },
+        {
+          "id": "mc-d6da58a96e",
+          "name": "Order Status",
+          "formula": "[ORDER_FACT/Order Status]"
+        },
+        {
+          "id": "mc-3a2b448a6f",
+          "name": "Quantity Ordered",
+          "formula": "[ORDER_FACT/Quantity Ordered]"
+        },
+        {
+          "id": "mc-2b64e2920b",
+          "name": "Quantity Returned",
+          "formula": "[ORDER_FACT/Quantity Returned]"
+        },
+        {
+          "id": "mc-00127ae134",
+          "name": "Gross Revenue",
+          "formula": "[ORDER_FACT/Gross Revenue]"
+        },
+        {
+          "id": "mc-69aa46a846",
+          "name": "Net Revenue",
+          "formula": "[ORDER_FACT/Net Revenue]"
+        },
+        {
+          "id": "mc-6794d620e5",
+          "name": "Gross Profit",
+          "formula": "[ORDER_FACT/Gross Profit]"
+        },
+        {
+          "id": "mc-26d127edd2",
+          "name": "Days to Ship",
+          "formula": "[ORDER_FACT/Days to Ship]"
+        },
+        {
+          "id": "mc-36abdb3e6e",
+          "name": "Is First Order",
+          "formula": "[ORDER_FACT/Is First Order]"
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Net Revenue $",
+          "formula": "Sum([Net Revenue])"
+        },
+        {
+          "name": "Gross Profit $",
+          "formula": "Sum([Gross Profit])"
+        },
+        {
+          "name": "Orders",
+          "formula": "CountDistinct([Order Id])"
+        },
+        {
+          "name": "Profit Margin",
+          "formula": "(Sum([Gross Profit])) / NullIf((Sum([Gross Revenue])), 0)"
+        },
+        {
+          "name": "Return Rate",
+          "formula": "(Sum([Quantity Returned])) / NullIf((Sum([Quantity Ordered])), 0)"
+        },
+        {
+          "name": "Avg Days to Ship",
+          "formula": "Avg([Days to Ship])"
+        },
+        {
+          "name": "First Orders",
+          "formula": "CountDistinct(If([Is First Order]=1, [Order Id], null))"
+        }
+      ]
+    },
+    "CUSTOMER_DIM": {
+      "id": "master-d0d0bc81",
+      "element_id": "AAAAAAAAAX",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-26c30e31e3",
+          "name": "Customer Key",
+          "formula": "[CUSTOMER_DIM/Customer Key]"
+        },
+        {
+          "id": "mc-319b84e55f",
+          "name": "Region",
+          "formula": "[CUSTOMER_DIM/Region]"
+        },
+        {
+          "id": "mc-02a29cb608",
+          "name": "Customer Segment",
+          "formula": "[CUSTOMER_DIM/Customer Segment]"
+        }
+      ],
+      "metrics": []
+    },
+    "PRODUCT_DIM": {
+      "id": "master-5650e797",
+      "element_id": "AAAAAAAAAb",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-3f5796e3a5",
+          "name": "Product Key",
+          "formula": "[PRODUCT_DIM/Product Key]"
+        },
+        {
+          "id": "mc-93d1864eb6",
+          "name": "Category",
+          "formula": "[PRODUCT_DIM/Category]"
+        },
+        {
+          "id": "mc-8bd183f685",
+          "name": "Subcategory",
+          "formula": "[PRODUCT_DIM/Subcategory]"
+        }
+      ],
+      "metrics": []
+    },
+    "DATE_DIM": {
+      "id": "master-654462bd",
+      "element_id": "AAAAAAAAAf",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-a2f7e000d7",
+          "name": "Date Key",
+          "formula": "[DATE_DIM/Date Key]"
+        },
+        {
+          "id": "mc-0a57e5926f",
+          "name": "Full Date",
+          "formula": "[DATE_DIM/Full Date]"
+        },
+        {
+          "id": "mc-1e7538b480",
+          "name": "Year",
+          "formula": "[DATE_DIM/Year]"
+        },
+        {
+          "id": "mc-2e80e5f012",
+          "name": "Quarter",
+          "formula": "[DATE_DIM/Quarter]"
+        },
+        {
+          "id": "mc-76bc0b9f3c",
+          "name": "Month Number",
+          "formula": "[DATE_DIM/Month Number]"
+        },
+        {
+          "id": "mc-5c6781f540",
+          "name": "Month Name",
+          "formula": "[DATE_DIM/Month Name]"
+        }
+      ],
+      "metrics": []
+    },
+    "PROMO_DIM": {
+      "id": "master-bf8588d0",
+      "element_id": "AAAAAAAAAm",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-e84e5d0998",
+          "name": "Promo Key",
+          "formula": "[PROMO_DIM/Promo Key]"
+        },
+        {
+          "id": "mc-9bd4703660",
+          "name": "Promo Type",
+          "formula": "[PROMO_DIM/Promo Type]"
+        },
+        {
+          "id": "mc-56fa274a80",
+          "name": "Channel",
+          "formula": "[PROMO_DIM/Channel]"
+        }
+      ],
+      "metrics": []
+    },
+    "ORDER_FACT View": {
+      "id": "master-c83b17e6",
+      "element_id": "AAAAAAAABN",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-749408069e",
+          "name": "Order Id",
+          "formula": "[ORDER_FACT View/Order Id]"
+        },
+        {
+          "id": "mc-4be056809b",
+          "name": "Customer Key",
+          "formula": "[ORDER_FACT View/Customer Key]"
+        },
+        {
+          "id": "mc-265f5d4c2a",
+          "name": "Product Key",
+          "formula": "[ORDER_FACT View/Product Key]"
+        },
+        {
+          "id": "mc-5c984b0126",
+          "name": "Order Store Key",
+          "formula": "[ORDER_FACT View/Order Store Key]"
+        },
+        {
+          "id": "mc-8368c61b9c",
+          "name": "Order Date Key",
+          "formula": "[ORDER_FACT View/Order Date Key]"
+        },
+        {
+          "id": "mc-2891c83095",
+          "name": "Promo Key",
+          "formula": "[ORDER_FACT View/Promo Key]"
+        },
+        {
+          "id": "mc-92082b183a",
+          "name": "Order Status",
+          "formula": "[ORDER_FACT View/Order Status]"
+        },
+        {
+          "id": "mc-4980b4c91f",
+          "name": "Quantity Ordered",
+          "formula": "[ORDER_FACT View/Quantity Ordered]"
+        },
+        {
+          "id": "mc-b88b237684",
+          "name": "Quantity Returned",
+          "formula": "[ORDER_FACT View/Quantity Returned]"
+        },
+        {
+          "id": "mc-f87e5f48a2",
+          "name": "Gross Revenue",
+          "formula": "[ORDER_FACT View/Gross Revenue]"
+        },
+        {
+          "id": "mc-1e742b148a",
+          "name": "Net Revenue",
+          "formula": "[ORDER_FACT View/Net Revenue]"
+        },
+        {
+          "id": "mc-86f3da705e",
+          "name": "Gross Profit",
+          "formula": "[ORDER_FACT View/Gross Profit]"
+        },
+        {
+          "id": "mc-f0c6360728",
+          "name": "Days to Ship",
+          "formula": "[ORDER_FACT View/Days to Ship]"
+        },
+        {
+          "id": "mc-e338eb01af",
+          "name": "Is First Order",
+          "formula": "[ORDER_FACT View/Is First Order]"
+        },
+        {
+          "id": "mc-91421309f3",
+          "name": "Region (CUSTOMER_DIM)",
+          "formula": "[ORDER_FACT View/Region (CUSTOMER_DIM)]"
+        },
+        {
+          "id": "mc-2954e64979",
+          "name": "Customer Segment (CUSTOMER_DIM)",
+          "formula": "[ORDER_FACT View/Customer Segment (CUSTOMER_DIM)]"
+        },
+        {
+          "id": "mc-dbf3191215",
+          "name": "Category (PRODUCT_DIM)",
+          "formula": "[ORDER_FACT View/Category (PRODUCT_DIM)]"
+        },
+        {
+          "id": "mc-1d6396ccb8",
+          "name": "Subcategory (PRODUCT_DIM)",
+          "formula": "[ORDER_FACT View/Subcategory (PRODUCT_DIM)]"
+        },
+        {
+          "id": "mc-18402ce80f",
+          "name": "Full Date (DATE_DIM)",
+          "formula": "[ORDER_FACT View/Full Date (DATE_DIM)]"
+        },
+        {
+          "id": "mc-ac69f77158",
+          "name": "Year (DATE_DIM)",
+          "formula": "[ORDER_FACT View/Year (DATE_DIM)]"
+        },
+        {
+          "id": "mc-2d32462b6f",
+          "name": "Quarter (DATE_DIM)",
+          "formula": "[ORDER_FACT View/Quarter (DATE_DIM)]"
+        },
+        {
+          "id": "mc-e740355a36",
+          "name": "Month Number (DATE_DIM)",
+          "formula": "[ORDER_FACT View/Month Number (DATE_DIM)]"
+        },
+        {
+          "id": "mc-9f71e6d910",
+          "name": "Month Name (DATE_DIM)",
+          "formula": "[ORDER_FACT View/Month Name (DATE_DIM)]"
+        },
+        {
+          "id": "mc-3103b37227",
+          "name": "Promo Type (PROMO_DIM)",
+          "formula": "[ORDER_FACT View/Promo Type (PROMO_DIM)]"
+        },
+        {
+          "id": "mc-01ec68bc65",
+          "name": "Channel (PROMO_DIM)",
+          "formula": "[ORDER_FACT View/Channel (PROMO_DIM)]"
+        }
+      ],
+      "metrics": []
+    },
+    "Net Revenue PY": {
+      "id": "master-da462b36",
+      "element_id": "NetRevenuePYPP",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-a408d6bb4d",
+          "name": "Year",
+          "formula": "[Net Revenue PY/Year]"
+        },
+        {
+          "id": "mc-a2adbc248d",
+          "name": "Net Revenue",
+          "formula": "[Net Revenue PY/Net Revenue]"
+        },
+        {
+          "id": "mc-7178cd0ae8",
+          "name": "Net Revenue (Prior Year)",
+          "formula": "[Net Revenue PY/Net Revenue (Prior Year)]"
+        },
+        {
+          "id": "mc-7a55c6f847",
+          "name": "Net Revenue YoY %",
+          "formula": "[Net Revenue PY/Net Revenue YoY %]"
+        }
+      ],
+      "metrics": []
+    },
+    "Net Revenue YTD": {
+      "id": "master-ac2c0c7e",
+      "element_id": "NetRevenueYTDYT",
+      "data_model": "dm-fixture",
+      "columns": [
+        {
+          "id": "mc-5fdb9f3723",
+          "name": "Year",
+          "formula": "[Net Revenue YTD/Year]"
+        },
+        {
+          "id": "mc-abf0034a27",
+          "name": "Month",
+          "formula": "[Net Revenue YTD/Month]"
+        },
+        {
+          "id": "mc-9fc4c2e3ea",
+          "name": "Net Revenue",
+          "formula": "[Net Revenue YTD/Net Revenue]"
+        },
+        {
+          "id": "mc-ab33ea4b00",
+          "name": "Net Revenue YTD",
+          "formula": "[Net Revenue YTD/Net Revenue YTD]"
+        }
+      ],
+      "metrics": []
+    }
+  },
+  "fields": {
+    "ORDER_FACT.Order Id": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Order Id]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Order Id]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Customer Key": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Customer Key]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Customer Key]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Product Key": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Product Key]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Product Key]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Order Store Key": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Order Store Key]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Order Store Key]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Order Date Key": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Order Date Key]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Order Date Key]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Promo Key": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Promo Key]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Promo Key]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Order Status": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Order Status]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Order Status]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Quantity Ordered": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Quantity Ordered]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Quantity Ordered]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Quantity Returned": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Quantity Returned]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Quantity Returned]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Gross Revenue": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Gross Revenue]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Gross Revenue]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Net Revenue": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Net Revenue]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Net Revenue]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Gross Profit": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Gross Profit]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Gross Profit]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Days to Ship": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Days to Ship]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Days to Ship]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Is First Order": {
+      "master": "ORDER_FACT",
+      "ref": "[master-8bf1a74b/Is First Order]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Is First Order]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Net Revenue $": {
+      "master": "ORDER_FACT",
+      "ref": "Sum([master-8bf1a74b/Net Revenue])",
+      "agg": null,
+      "format": "$,.0f",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "Sum([master-c83b17e6/Net Revenue])",
+          "agg": null
+        },
+        {
+          "master": "Net Revenue PY",
+          "ref": "[master-da462b36/Net Revenue]",
+          "agg": null
+        },
+        {
+          "master": "Net Revenue YTD",
+          "ref": "[master-ac2c0c7e/Net Revenue]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Gross Profit $": {
+      "master": "ORDER_FACT",
+      "ref": "Sum([master-8bf1a74b/Gross Profit])",
+      "agg": null,
+      "format": "$,.0f",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "Sum([master-c83b17e6/Gross Profit])",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Orders": {
+      "master": "ORDER_FACT",
+      "ref": "CountDistinct([master-8bf1a74b/Order Id])",
+      "agg": null,
+      "format": ",.0f",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "CountDistinct([master-c83b17e6/Order Id])",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Profit Margin": {
+      "master": "ORDER_FACT",
+      "ref": "(Sum([master-8bf1a74b/Gross Profit])) / NullIf((Sum([master-8bf1a74b/Gross Revenue])), 0)",
+      "agg": null,
+      "format": ",.1%",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "(Sum([master-c83b17e6/Gross Profit])) / NullIf((Sum([master-c83b17e6/Gross Revenue])), 0)",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Return Rate": {
+      "master": "ORDER_FACT",
+      "ref": "(Sum([master-8bf1a74b/Quantity Returned])) / NullIf((Sum([master-8bf1a74b/Quantity Ordered])), 0)",
+      "agg": null,
+      "format": ",.1%",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "(Sum([master-c83b17e6/Quantity Returned])) / NullIf((Sum([master-c83b17e6/Quantity Ordered])), 0)",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Avg Days to Ship": {
+      "master": "ORDER_FACT",
+      "ref": "Avg([master-8bf1a74b/Days to Ship])",
+      "agg": null,
+      "format": ",.1f",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "Avg([master-c83b17e6/Days to Ship])",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.First Orders": {
+      "master": "ORDER_FACT",
+      "ref": "CountDistinct(If([master-8bf1a74b/Is First Order]=1, [master-8bf1a74b/Order Id], null))",
+      "agg": null,
+      "format": ",.0f",
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "CountDistinct(If([master-c83b17e6/Is First Order]=1, [master-c83b17e6/Order Id], null))",
+          "agg": null
+        }
+      ]
+    },
+    "CUSTOMER_DIM.Customer Key": {
+      "master": "CUSTOMER_DIM",
+      "ref": "[master-d0d0bc81/Customer Key]",
+      "agg": null
+    },
+    "CUSTOMER_DIM.Region": {
+      "master": "CUSTOMER_DIM",
+      "ref": "[master-d0d0bc81/Region]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Region (CUSTOMER_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "CUSTOMER_DIM.Customer Segment": {
+      "master": "CUSTOMER_DIM",
+      "ref": "[master-d0d0bc81/Customer Segment]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Customer Segment (CUSTOMER_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "PRODUCT_DIM.Product Key": {
+      "master": "PRODUCT_DIM",
+      "ref": "[master-5650e797/Product Key]",
+      "agg": null
+    },
+    "PRODUCT_DIM.Category": {
+      "master": "PRODUCT_DIM",
+      "ref": "[master-5650e797/Category]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Category (PRODUCT_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "PRODUCT_DIM.Subcategory": {
+      "master": "PRODUCT_DIM",
+      "ref": "[master-5650e797/Subcategory]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Subcategory (PRODUCT_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "DATE_DIM.Date Key": {
+      "master": "DATE_DIM",
+      "ref": "[master-654462bd/Date Key]",
+      "agg": null
+    },
+    "DATE_DIM.Full Date": {
+      "master": "DATE_DIM",
+      "ref": "[master-654462bd/Full Date]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Full Date (DATE_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "DATE_DIM.Year": {
+      "master": "DATE_DIM",
+      "ref": "[master-654462bd/Year]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Year (DATE_DIM)]",
+          "agg": null
+        },
+        {
+          "master": "Net Revenue PY",
+          "ref": "[master-da462b36/Year]",
+          "agg": null
+        },
+        {
+          "master": "Net Revenue YTD",
+          "ref": "[master-ac2c0c7e/Year]",
+          "agg": null
+        }
+      ]
+    },
+    "DATE_DIM.Quarter": {
+      "master": "DATE_DIM",
+      "ref": "[master-654462bd/Quarter]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Quarter (DATE_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "DATE_DIM.Month Number": {
+      "master": "DATE_DIM",
+      "ref": "[master-654462bd/Month Number]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Month Number (DATE_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "DATE_DIM.Month Name": {
+      "master": "DATE_DIM",
+      "ref": "[master-654462bd/Month Name]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Month Name (DATE_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "PROMO_DIM.Promo Key": {
+      "master": "PROMO_DIM",
+      "ref": "[master-bf8588d0/Promo Key]",
+      "agg": null
+    },
+    "PROMO_DIM.Promo Type": {
+      "master": "PROMO_DIM",
+      "ref": "[master-bf8588d0/Promo Type]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Promo Type (PROMO_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "PROMO_DIM.Channel": {
+      "master": "PROMO_DIM",
+      "ref": "[master-bf8588d0/Channel]",
+      "agg": null,
+      "alts": [
+        {
+          "master": "ORDER_FACT View",
+          "ref": "[master-c83b17e6/Channel (PROMO_DIM)]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT View.Order Id": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Order Id]",
+      "agg": null
+    },
+    "ORDER_FACT View.Customer Key": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Customer Key]",
+      "agg": null
+    },
+    "ORDER_FACT View.Product Key": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Product Key]",
+      "agg": null
+    },
+    "ORDER_FACT View.Order Store Key": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Order Store Key]",
+      "agg": null
+    },
+    "ORDER_FACT View.Order Date Key": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Order Date Key]",
+      "agg": null
+    },
+    "ORDER_FACT View.Promo Key": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Promo Key]",
+      "agg": null
+    },
+    "ORDER_FACT View.Order Status": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Order Status]",
+      "agg": null
+    },
+    "ORDER_FACT View.Quantity Ordered": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Quantity Ordered]",
+      "agg": null
+    },
+    "ORDER_FACT View.Quantity Returned": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Quantity Returned]",
+      "agg": null
+    },
+    "ORDER_FACT View.Gross Revenue": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Gross Revenue]",
+      "agg": null
+    },
+    "ORDER_FACT View.Net Revenue": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Net Revenue]",
+      "agg": null
+    },
+    "ORDER_FACT View.Gross Profit": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Gross Profit]",
+      "agg": null
+    },
+    "ORDER_FACT View.Days to Ship": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Days to Ship]",
+      "agg": null
+    },
+    "ORDER_FACT View.Is First Order": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Is First Order]",
+      "agg": null
+    },
+    "ORDER_FACT View.Region (CUSTOMER_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Region (CUSTOMER_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Region": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Region (CUSTOMER_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Customer Segment (CUSTOMER_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Customer Segment (CUSTOMER_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Customer Segment": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Customer Segment (CUSTOMER_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Category (PRODUCT_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Category (PRODUCT_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Category": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Category (PRODUCT_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Subcategory (PRODUCT_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Subcategory (PRODUCT_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Subcategory": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Subcategory (PRODUCT_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Full Date (DATE_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Full Date (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Full Date": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Full Date (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Year (DATE_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Year (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Year": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Year (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Quarter (DATE_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Quarter (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Quarter": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Quarter (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Month Number (DATE_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Month Number (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Month Number": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Month Number (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Month Name (DATE_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Month Name (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Month Name": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Month Name (DATE_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Promo Type (PROMO_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Promo Type (PROMO_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Promo Type": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Promo Type (PROMO_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Channel (PROMO_DIM)": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Channel (PROMO_DIM)]",
+      "agg": null
+    },
+    "ORDER_FACT View.Channel": {
+      "master": "ORDER_FACT View",
+      "ref": "[master-c83b17e6/Channel (PROMO_DIM)]",
+      "agg": null
+    },
+    "Net Revenue PY.Year": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Year]",
+      "agg": null
+    },
+    "Net Revenue PY.Net Revenue": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue]",
+      "agg": null
+    },
+    "Net Revenue PY.Net Revenue (Prior Year)": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue (Prior Year)]",
+      "agg": null
+    },
+    "Net Revenue PY.Net Revenue YoY %": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue YoY %]",
+      "agg": null
+    },
+    "Net Revenue YTD.Year": {
+      "master": "Net Revenue YTD",
+      "ref": "[master-ac2c0c7e/Year]",
+      "agg": null
+    },
+    "Net Revenue YTD.Month": {
+      "master": "Net Revenue YTD",
+      "ref": "[master-ac2c0c7e/Month]",
+      "agg": null
+    },
+    "Net Revenue YTD.Net Revenue": {
+      "master": "Net Revenue YTD",
+      "ref": "[master-ac2c0c7e/Net Revenue]",
+      "agg": null
+    },
+    "Net Revenue YTD.Net Revenue YTD": {
+      "master": "Net Revenue YTD",
+      "ref": "[master-ac2c0c7e/Net Revenue YTD]",
+      "agg": null
+    },
+    "ORDER_FACT.Net Revenue PY": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue (Prior Year)]",
+      "agg": null,
+      "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue (Prior Year)], Null))",
+      "alts": [
+        {
+          "master": "Net Revenue PY",
+          "ref": "[master-da462b36/Net Revenue]",
+          "agg": null
+        },
+        {
+          "master": "Net Revenue YTD",
+          "ref": "[master-ac2c0c7e/Net Revenue]",
+          "agg": null
+        }
+      ]
+    },
+    "Net Revenue PY.Net Revenue PY": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue (Prior Year)]",
+      "agg": null,
+      "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue (Prior Year)], Null))",
+      "alts": [
+        {
+          "master": "Net Revenue PY",
+          "ref": "[master-da462b36/Net Revenue]",
+          "agg": null
+        },
+        {
+          "master": "Net Revenue YTD",
+          "ref": "[master-ac2c0c7e/Net Revenue]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Net Revenue (Prior Year)": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue (Prior Year)]",
+      "agg": null,
+      "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue (Prior Year)], Null))",
+      "alts": [
+        {
+          "master": "Net Revenue PY",
+          "ref": "[master-da462b36/Net Revenue (Prior Year)]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.Net Revenue YoY %": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue YoY %]",
+      "agg": null,
+      "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue YoY %], Null))"
+    },
+    "ORDER_FACT.Net Revenue YTD": {
+      "master": "Net Revenue YTD",
+      "ref": "[master-ac2c0c7e/Net Revenue YTD]",
+      "agg": null,
+      "formula": "Sum(If([master-ac2c0c7e/Year] = Max([master-ac2c0c7e/Year]), [master-ac2c0c7e/Net Revenue YTD], Null))",
+      "alts": [
+        {
+          "master": "Net Revenue YTD",
+          "ref": "[master-ac2c0c7e/Net Revenue]",
+          "agg": null
+        }
+      ]
+    },
+    "ORDER_FACT.YoY %": {
+      "master": "Net Revenue PY",
+      "ref": "[master-da462b36/Net Revenue YoY %]",
+      "agg": null,
+      "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue YoY %], Null))"
+    }
+  }
+}

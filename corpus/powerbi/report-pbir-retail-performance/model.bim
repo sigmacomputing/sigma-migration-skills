@@ -1,0 +1,438 @@
+{
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "relationships": [
+      {
+        "name": "rel_0",
+        "fromColumn": "Customer Key",
+        "fromTable": "ORDER_FACT",
+        "toColumn": "Customer Key",
+        "toTable": "CUSTOMER_DIM"
+      },
+      {
+        "name": "rel_1",
+        "fromColumn": "Product Key",
+        "fromTable": "ORDER_FACT",
+        "toColumn": "Product Key",
+        "toTable": "PRODUCT_DIM"
+      },
+      {
+        "name": "rel_2",
+        "fromColumn": "Order Store Key",
+        "fromTable": "ORDER_FACT",
+        "toColumn": "Store Key",
+        "toTable": "STORE_DIM"
+      },
+      {
+        "name": "rel_3",
+        "fromColumn": "Order Date Key",
+        "fromTable": "ORDER_FACT",
+        "toColumn": "Date Key",
+        "toTable": "DATE_DIM"
+      },
+      {
+        "name": "rel_4",
+        "fromColumn": "Promo Key",
+        "fromTable": "ORDER_FACT",
+        "toColumn": "Promo Key",
+        "toTable": "PROMO_DIM"
+      }
+    ],
+    "tables": [
+      {
+        "name": "ORDER_FACT",
+        "columns": [
+          {
+            "name": "Order Id",
+            "dataType": "string",
+            "sourceColumn": "ORDER_ID",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Customer Key",
+            "dataType": "int64",
+            "sourceColumn": "CUSTOMER_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Product Key",
+            "dataType": "int64",
+            "sourceColumn": "PRODUCT_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Order Store Key",
+            "dataType": "int64",
+            "sourceColumn": "ORDER_STORE_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Order Date Key",
+            "dataType": "int64",
+            "sourceColumn": "ORDER_DATE_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Promo Key",
+            "dataType": "int64",
+            "sourceColumn": "PROMO_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Order Status",
+            "dataType": "string",
+            "sourceColumn": "ORDER_STATUS",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Quantity Ordered",
+            "dataType": "int64",
+            "sourceColumn": "QUANTITY_ORDERED",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Quantity Returned",
+            "dataType": "int64",
+            "sourceColumn": "QUANTITY_RETURNED",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Gross Revenue",
+            "dataType": "double",
+            "sourceColumn": "GROSS_REVENUE",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Net Revenue",
+            "dataType": "double",
+            "sourceColumn": "NET_REVENUE",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Gross Profit",
+            "dataType": "double",
+            "sourceColumn": "GROSS_PROFIT",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Days to Ship",
+            "dataType": "int64",
+            "sourceColumn": "DAYS_TO_SHIP",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Is First Order",
+            "dataType": "int64",
+            "sourceColumn": "IS_FIRST_ORDER",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Net Revenue $",
+            "expression": "SUM(ORDER_FACT[Net Revenue])",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Gross Profit $",
+            "expression": "SUM(ORDER_FACT[Gross Profit])",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Orders",
+            "expression": "DISTINCTCOUNT(ORDER_FACT[Order Id])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Profit Margin",
+            "expression": "DIVIDE(SUM(ORDER_FACT[Gross Profit]),SUM(ORDER_FACT[Gross Revenue]))",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Net Revenue PY",
+            "expression": "VAR cy=SELECTEDVALUE(DATE_DIM[Year]) RETURN CALCULATE(SUM(ORDER_FACT[Net Revenue]),ALL(DATE_DIM[Year]),DATE_DIM[Year]=cy-1)",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "YoY %",
+            "expression": [
+              "VAR maxY = CALCULATE(MAX(DATE_DIM[Year]), ALL(DATE_DIM))",
+              "VAR curr = CALCULATE(SUM(ORDER_FACT[Net Revenue]), ALL(DATE_DIM[Year]), DATE_DIM[Year] = maxY)",
+              "VAR prev = CALCULATE(SUM(ORDER_FACT[Net Revenue]), ALL(DATE_DIM[Year]), DATE_DIM[Year] = maxY - 1)",
+              "RETURN DIVIDE(curr - prev, prev)"
+            ],
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Net Revenue YTD",
+            "expression": "CALCULATE(SUM(ORDER_FACT[Net Revenue]),FILTER(ALL(DATE_DIM[Month Number]),DATE_DIM[Month Number]<=MAX(DATE_DIM[Month Number])))",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Return Rate",
+            "expression": "DIVIDE(SUM(ORDER_FACT[Quantity Returned]),SUM(ORDER_FACT[Quantity Ordered]))",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Avg Days to Ship",
+            "expression": "AVERAGE(ORDER_FACT[Days to Ship])",
+            "formatString": "0.0"
+          },
+          {
+            "name": "First Orders",
+            "expression": "CALCULATE(DISTINCTCOUNT(ORDER_FACT[Order Id]),ORDER_FACT[Is First Order]=1)",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "ORDER_FACT",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = Snowflake.Databases(\"demo-account.snowflakecomputing.com\", \"DEMO_WH\", [Role = null, CreateNavigationProperties = null, ConnectionTimeout = null, CommandTimeout = null, Implementation = \"2.0\"]),",
+                "  #\"Nav1\" = Source{[Name = \"DEMO_DB\", Kind = \"Database\"]}[Data],",
+                "  #\"Nav2\" = #\"Nav1\"{[Name = \"DEMO\", Kind = \"Schema\"]}[Data],",
+                "  #\"Nav3\" = #\"Nav2\"{[Name = \"ORDER_FACT\", Kind = \"Table\"]}[Data]",
+                "in",
+                "  #\"Nav3\""
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "CUSTOMER_DIM",
+        "columns": [
+          {
+            "name": "Customer Key",
+            "dataType": "int64",
+            "sourceColumn": "CUSTOMER_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Region",
+            "dataType": "string",
+            "sourceColumn": "REGION",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Customer Segment",
+            "dataType": "string",
+            "sourceColumn": "CUSTOMER_SEGMENT",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CUSTOMER_DIM",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = Snowflake.Databases(\"demo-account.snowflakecomputing.com\", \"DEMO_WH\", [Role = null, CreateNavigationProperties = null, ConnectionTimeout = null, CommandTimeout = null, Implementation = \"2.0\"]),",
+                "  #\"Nav1\" = Source{[Name = \"DEMO_DB\", Kind = \"Database\"]}[Data],",
+                "  #\"Nav2\" = #\"Nav1\"{[Name = \"DEMO\", Kind = \"Schema\"]}[Data],",
+                "  #\"Nav3\" = #\"Nav2\"{[Name = \"CUSTOMER_DIM\", Kind = \"Table\"]}[Data]",
+                "in",
+                "  #\"Nav3\""
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "PRODUCT_DIM",
+        "columns": [
+          {
+            "name": "Product Key",
+            "dataType": "int64",
+            "sourceColumn": "PRODUCT_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Category",
+            "dataType": "string",
+            "sourceColumn": "CATEGORY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Subcategory",
+            "dataType": "string",
+            "sourceColumn": "SUBCATEGORY",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "PRODUCT_DIM",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = Snowflake.Databases(\"demo-account.snowflakecomputing.com\", \"DEMO_WH\", [Role = null, CreateNavigationProperties = null, ConnectionTimeout = null, CommandTimeout = null, Implementation = \"2.0\"]),",
+                "  #\"Nav1\" = Source{[Name = \"DEMO_DB\", Kind = \"Database\"]}[Data],",
+                "  #\"Nav2\" = #\"Nav1\"{[Name = \"DEMO\", Kind = \"Schema\"]}[Data],",
+                "  #\"Nav3\" = #\"Nav2\"{[Name = \"PRODUCT_DIM\", Kind = \"Table\"]}[Data]",
+                "in",
+                "  #\"Nav3\""
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "STORE_DIM",
+        "columns": [
+          {
+            "name": "Store Key",
+            "dataType": "int64",
+            "sourceColumn": "STORE_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Store Type",
+            "dataType": "string",
+            "sourceColumn": "STORE_TYPE",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Region",
+            "dataType": "string",
+            "sourceColumn": "REGION",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "STORE_DIM",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = Snowflake.Databases(\"demo-account.snowflakecomputing.com\", \"DEMO_WH\", [Role = null, CreateNavigationProperties = null, ConnectionTimeout = null, CommandTimeout = null, Implementation = \"2.0\"]),",
+                "  #\"Nav1\" = Source{[Name = \"DEMO_DB\", Kind = \"Database\"]}[Data],",
+                "  #\"Nav2\" = #\"Nav1\"{[Name = \"DEMO\", Kind = \"Schema\"]}[Data],",
+                "  #\"Nav3\" = #\"Nav2\"{[Name = \"STORE_DIM\", Kind = \"Table\"]}[Data]",
+                "in",
+                "  #\"Nav3\""
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "DATE_DIM",
+        "columns": [
+          {
+            "name": "Date Key",
+            "dataType": "int64",
+            "sourceColumn": "DATE_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Full Date",
+            "dataType": "dateTime",
+            "formatString": "General Date",
+            "sourceColumn": "FULL_DATE",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Year",
+            "dataType": "int64",
+            "sourceColumn": "YEAR",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Quarter",
+            "dataType": "int64",
+            "sourceColumn": "QUARTER",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Month Number",
+            "dataType": "int64",
+            "sourceColumn": "MONTH_NUMBER",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Month Name",
+            "dataType": "string",
+            "sourceColumn": "MONTH_NAME",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DATE_DIM",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = Snowflake.Databases(\"demo-account.snowflakecomputing.com\", \"DEMO_WH\", [Role = null, CreateNavigationProperties = null, ConnectionTimeout = null, CommandTimeout = null, Implementation = \"2.0\"]),",
+                "  #\"Nav1\" = Source{[Name = \"DEMO_DB\", Kind = \"Database\"]}[Data],",
+                "  #\"Nav2\" = #\"Nav1\"{[Name = \"DEMO\", Kind = \"Schema\"]}[Data],",
+                "  #\"Nav3\" = #\"Nav2\"{[Name = \"DATE_DIM\", Kind = \"Table\"]}[Data]",
+                "in",
+                "  #\"Nav3\""
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "PROMO_DIM",
+        "columns": [
+          {
+            "name": "Promo Key",
+            "dataType": "int64",
+            "sourceColumn": "PROMO_KEY",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Promo Type",
+            "dataType": "string",
+            "sourceColumn": "PROMO_TYPE",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Channel",
+            "dataType": "string",
+            "sourceColumn": "CHANNEL",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "PROMO_DIM",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = Snowflake.Databases(\"demo-account.snowflakecomputing.com\", \"DEMO_WH\", [Role = null, CreateNavigationProperties = null, ConnectionTimeout = null, CommandTimeout = null, Implementation = \"2.0\"]),",
+                "  #\"Nav1\" = Source{[Name = \"DEMO_DB\", Kind = \"Database\"]}[Data],",
+                "  #\"Nav2\" = #\"Nav1\"{[Name = \"DEMO\", Kind = \"Schema\"]}[Data],",
+                "  #\"Nav3\" = #\"Nav2\"{[Name = \"PROMO_DIM\", Kind = \"Table\"]}[Data]",
+                "in",
+                "  #\"Nav3\""
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

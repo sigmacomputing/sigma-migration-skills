@@ -391,7 +391,8 @@ warn "converter: #{CONVERTER_DESC}"
 name_slug = File.basename(opts[:tmsl] || opts[:pbix], '.*').gsub(/[^A-Za-z0-9_-]/, '-')
 WORK = opts[:out] || File.expand_path("~/powerbi-migration/#{name_slug}")
 FileUtils.mkdir_p(WORK)
-WB_NAME = opts[:name] || "#{name_slug.gsub(/[_]+/, ' ').strip} (from Power BI)"
+# --name wins; else the report's own name (--source-title); else the model file's basename (often just "model").
+WB_NAME = opts[:name] || "#{(opts[:source_title].to_s.strip.empty? ? name_slug.gsub(/[_]+/, ' ') : opts[:source_title]).strip} (from Power BI)"
 
 # Persist exact executable provenance for every incident report. A plugin file
 # copy may have no git metadata; the plugin version + converter pin + real path

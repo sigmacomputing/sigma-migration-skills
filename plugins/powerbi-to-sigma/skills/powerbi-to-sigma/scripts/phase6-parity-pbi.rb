@@ -24,7 +24,8 @@
 #       "dim_col": "EMPLOYEES[DEPARTMENT]",   # which result column is the dimension
 #       "val_col": "[HC]"                      # which is the measure
 #     }, ... }
-# For single-value charts (KPIs) set dim_col to null; the row becomes [["", val]].
+# For single-value charts (KPIs) set dim_col to null; the row becomes [["", val]]. The Sigma side of a KPI may
+# arrive as [val] (what collect-parity-actuals.rb writes) or ["", val]; --finalize aligns the two.
 #
 # Usage:
 #   ruby scripts/phase6-parity-pbi.rb --emit-dax \
@@ -295,6 +296,15 @@ if opts[:finalize]
         end
         row
       end
+    end
+    # A KPI's expected rows are ["", v] (dim_col null -> an empty dimension cell), but the shared
+    # actuals collector (collect-parity-actuals.rb) writes the Sigma side as [v]. Prepend the empty
+    # dimension cell to such a row so the two compare as the same shape; a row on a charted dimension
+    # (expected[0] != "") is never padded.
+    expected_rows = c['expected'] || []
+    if a && !expected_rows.empty? && expected_rows.all? { |row| row.is_a?(Array) && !row.empty? && row.first == '' }
+      width = expected_rows.first.size
+      a = a.map { |row| row.is_a?(Array) && row.size == width - 1 ? [''] + row : row }
     end
     c['actual'] = { 'rows' => a } if a
   end

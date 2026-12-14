@@ -665,40 +665,41 @@
       },
       {
         "id": "id0055",
-        "kind": "table",
+        "kind": "pivot-table",
         "name": "Channel: ship date vs order date",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
           "elementId": "id0008"
         },
-        "groupings": [
+        "rowsBy": [
           {
-            "id": "id0056",
-            "groupBy": [
-              "id0057"
-            ],
-            "calculations": [
-              "id0058",
-              "id0059",
-              "id0060"
-            ],
-            "sort": [
-              {
-                "columnId": "id0057",
-                "direction": "ascending"
-              }
-            ]
+            "columnId": "id0056",
+            "sort": {
+              "by": "id0056",
+              "direction": "ascending"
+            }
           }
         ],
+        "columnsBy": [],
+        "values": [
+          "id0057",
+          "id0058",
+          "id0059"
+        ],
+        "totals": {
+          "showGrandTotals": "shown",
+          "grandTotalFontWeight": "bold",
+          "totalPosition": "last"
+        },
         "columns": [
           {
-            "id": "id0057",
-            "formula": "[Sales/Store/Channel]",
+            "id": "id0056",
+            "formula": "Coalesce([Sales/Store/Channel], \"(Blank)\")",
             "name": "Channel"
           },
           {
-            "id": "id0058",
+            "id": "id0057",
             "formula": "[Metrics/Sales by Ship Date]",
             "name": "Sales by Ship Date",
             "format": {
@@ -707,7 +708,7 @@
             }
           },
           {
-            "id": "id0059",
+            "id": "id0058",
             "formula": "[Metrics/Sales Amount]",
             "name": "Sales Amount",
             "format": {
@@ -716,7 +717,7 @@
             }
           },
           {
-            "id": "id0060",
+            "id": "id0059",
             "formula": "[Metrics/Units]",
             "name": "Units",
             "format": {
@@ -725,10 +726,9 @@
             }
           },
           {
-            "id": "id0061",
+            "id": "id0060",
             "formula": "[Sales/Category Name (Category)]",
-            "name": "Category Name (Category)",
-            "hidden": true
+            "name": "Category Name (Category)"
           }
         ],
         "tableStyle": {
@@ -740,7 +740,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0061",
+            "columnId": "id0060",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -750,7 +750,7 @@
         ]
       },
       {
-        "id": "id0062",
+        "id": "id0061",
         "kind": "container",
         "style": {
           "backgroundColor": "#0F172A",
@@ -758,21 +758,21 @@
         }
       },
       {
-        "id": "id0063",
+        "id": "id0062",
         "kind": "text",
         "body": "# <span style=\"color: #FFFFFF\">Shipping</span>"
       },
       {
-        "id": "id0064",
+        "id": "id0063",
         "kind": "control",
         "name": "Category Name",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0066"
+          "columnId": "id0065"
         },
         "controlId": "CategoryNameFilter",
         "controlType": "list",
@@ -783,44 +783,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
             },
-            "columnId": "id0066"
+            "columnId": "id0065"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0066"
             },
-            "columnId": "id0068"
+            "columnId": "id0067"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0068"
             },
-            "columnId": "id0070"
+            "columnId": "id0069"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0071"
+              "elementId": "id0070"
             },
-            "columnId": "id0072"
+            "columnId": "id0071"
           }
         ]
       },
       {
-        "id": "id0073",
+        "id": "id0072",
         "kind": "control",
         "name": "Brand",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0074"
+          "columnId": "id0073"
         },
         "controlId": "BrandFilter",
         "controlType": "list",
@@ -831,44 +831,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0073"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0074"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0075"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0076"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0077"
           }
         ]
       },
       {
-        "id": "id0078",
+        "id": "id0077",
         "kind": "control",
         "name": "Private Label",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0079"
+          "columnId": "id0078"
         },
         "controlId": "PrivateLabelFilter",
         "controlType": "list",
@@ -879,44 +879,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0078"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0079"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0080"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0081"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0082"
           }
         ]
       },
       {
-        "id": "id0083",
+        "id": "id0082",
         "kind": "control",
         "name": "Customer Region",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0084"
+          "columnId": "id0083"
         },
         "controlId": "CustomerRegionFilter",
         "controlType": "list",
@@ -929,44 +929,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0083"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0084"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0085"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0086"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0087"
           }
         ]
       },
       {
-        "id": "id0088",
+        "id": "id0087",
         "kind": "control",
         "name": "Segment",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0089"
+          "columnId": "id0088"
         },
         "controlId": "SegmentFilter",
         "controlType": "list",
@@ -977,44 +977,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0088"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0089"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0090"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0091"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0092"
           }
         ]
       },
       {
-        "id": "id0093",
+        "id": "id0092",
         "kind": "control",
         "name": "Loyalty Member",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0094"
+          "columnId": "id0093"
         },
         "controlId": "LoyaltyMemberFilter",
         "controlType": "list",
@@ -1025,44 +1025,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0093"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0094"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0095"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0096"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0097"
           }
         ]
       },
       {
-        "id": "id0098",
+        "id": "id0097",
         "kind": "control",
         "name": "Store Region",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0099"
+          "columnId": "id0098"
         },
         "controlId": "StoreRegionFilter",
         "controlType": "list",
@@ -1073,44 +1073,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0098"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0099"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0100"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0101"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0102"
           }
         ]
       },
       {
-        "id": "id0103",
+        "id": "id0102",
         "kind": "control",
         "name": "Channel",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0104"
+          "columnId": "id0103"
         },
         "controlId": "ChannelFilter",
         "controlType": "list",
@@ -1121,44 +1121,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0103"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0104"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0105"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0106"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0107"
           }
         ]
       },
       {
-        "id": "id0108",
+        "id": "id0107",
         "kind": "control",
         "name": "Year",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0109"
+          "columnId": "id0108"
         },
         "controlId": "YearFilter",
         "controlType": "list",
@@ -1169,44 +1169,44 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0108"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0109"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0110"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0111"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0112"
           }
         ]
       },
       {
-        "id": "id0113",
+        "id": "id0112",
         "kind": "control",
         "name": "Size",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0065"
+            "elementId": "id0064"
           },
-          "columnId": "id0114"
+          "columnId": "id0113"
         },
         "controlId": "SizeFilter",
         "controlType": "list",
@@ -1217,35 +1217,35 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0065"
+              "elementId": "id0064"
+            },
+            "columnId": "id0113"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0066"
             },
             "columnId": "id0114"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0067"
+              "elementId": "id0068"
             },
             "columnId": "id0115"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0069"
+              "elementId": "id0070"
             },
             "columnId": "id0116"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0071"
-            },
-            "columnId": "id0117"
           }
         ]
       },
       {
-        "id": "id0065",
+        "id": "id0064",
         "kind": "kpi-chart",
         "name": "Sales Amount (3)",
         "source": {
@@ -1254,7 +1254,7 @@
           "elementId": "id0008"
         },
         "value": {
-          "columnId": "id0118",
+          "columnId": "id0117",
           "color": "#118DFF"
         },
         "layout": {
@@ -1263,7 +1263,7 @@
         },
         "columns": [
           {
-            "id": "id0118",
+            "id": "id0117",
             "formula": "Sum(Coalesce([Sales/Quantity], 0) * Coalesce([Sales/Unit Price], 0) * (1 - Coalesce([Sales/Discount], 0)))",
             "name": "Sales Amount",
             "format": {
@@ -1272,7 +1272,102 @@
             }
           },
           {
-            "id": "id0066",
+            "id": "id0065",
+            "formula": "[Sales/SKU/Product/Category/Category Name]",
+            "name": "Category Name (SKU ∕ Product ∕ Category)"
+          },
+          {
+            "id": "id0073",
+            "formula": "[Sales/SKU/Product/Brand]",
+            "name": "Brand (Product)"
+          },
+          {
+            "id": "id0078",
+            "formula": "If(IsNull([Sales/SKU/Product/Private Label]), Null, If([Sales/SKU/Product/Private Label], \"True\", \"False\"))",
+            "name": "Private Label (SKU ∕ Product)"
+          },
+          {
+            "id": "id0083",
+            "formula": "[Sales/Customer/Customer Region]",
+            "name": "Customer Region (Customer)"
+          },
+          {
+            "id": "id0088",
+            "formula": "[Sales/Customer/Segment]",
+            "name": "Segment (Customer)"
+          },
+          {
+            "id": "id0093",
+            "formula": "If(IsNull([Sales/Customer/Loyalty Member]), Null, If([Sales/Customer/Loyalty Member], \"True\", \"False\"))",
+            "name": "Loyalty Member (Customer)"
+          },
+          {
+            "id": "id0098",
+            "formula": "[Sales/Store/Store Region]",
+            "name": "Store Region (Store)"
+          },
+          {
+            "id": "id0103",
+            "formula": "[Sales/Store/Channel]",
+            "name": "Channel (Store)"
+          },
+          {
+            "id": "id0108",
+            "formula": "[Sales/Date/Year]",
+            "name": "Year (Date)"
+          },
+          {
+            "id": "id0113",
+            "formula": "[Sales/SKU/Size]",
+            "name": "Size (SKU)"
+          },
+          {
+            "id": "id0118",
+            "formula": "[Sales/Category Name (Category)]",
+            "name": "Category Name (Category)"
+          }
+        ],
+        "filters": [
+          {
+            "id": "id0011",
+            "columnId": "id0118",
+            "kind": "list",
+            "mode": "exclude",
+            "values": [
+              "Discontinued"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "id0066",
+        "kind": "kpi-chart",
+        "name": "Units (2)",
+        "source": {
+          "kind": "data-model",
+          "dataModelId": "id0007",
+          "elementId": "id0008"
+        },
+        "value": {
+          "columnId": "id0119",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "id0119",
+            "formula": "Sum([Sales/Quantity])",
+            "name": "Units",
+            "format": {
+              "kind": "number",
+              "formatString": ",.3s"
+            }
+          },
+          {
+            "id": "id0067",
             "formula": "[Sales/SKU/Product/Category/Category Name]",
             "name": "Category Name (SKU ∕ Product ∕ Category)"
           },
@@ -1322,7 +1417,7 @@
             "name": "Size (SKU)"
           },
           {
-            "id": "id0119",
+            "id": "id0120",
             "formula": "[Sales/Category Name (Category)]",
             "name": "Category Name (Category)"
           }
@@ -1330,7 +1425,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0119",
+            "columnId": "id0120",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -1340,34 +1435,44 @@
         ]
       },
       {
-        "id": "id0067",
-        "kind": "kpi-chart",
-        "name": "Units (2)",
+        "id": "id0068",
+        "kind": "bar-chart",
+        "name": "Sales Amount by Store Region",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
           "elementId": "id0008"
         },
-        "value": {
-          "columnId": "id0120",
-          "color": "#118DFF"
+        "xAxis": {
+          "columnId": "id0121"
         },
-        "layout": {
-          "titleOrient": "bottom",
-          "anchor": "center"
+        "yAxis": {
+          "columnIds": [
+            "id0122"
+          ]
+        },
+        "orientation": "horizontal",
+        "stacking": "none",
+        "dataLabel": {
+          "labels": "shown"
         },
         "columns": [
           {
-            "id": "id0120",
-            "formula": "Sum([Sales/Quantity])",
-            "name": "Units",
+            "id": "id0121",
+            "formula": "[Sales/Store/Store Region]",
+            "name": "Store Region"
+          },
+          {
+            "id": "id0122",
+            "formula": "[Metrics/Sales Amount]",
+            "name": "Sales Amount",
             "format": {
               "kind": "number",
-              "formatString": ",.3s"
+              "formatString": ",.2s"
             }
           },
           {
-            "id": "id0068",
+            "id": "id0069",
             "formula": "[Sales/SKU/Product/Category/Category Name]",
             "name": "Category Name (SKU ∕ Product ∕ Category)"
           },
@@ -1417,7 +1522,7 @@
             "name": "Size (SKU)"
           },
           {
-            "id": "id0121",
+            "id": "id0123",
             "formula": "[Sales/Category Name (Category)]",
             "name": "Category Name (Category)"
           }
@@ -1425,7 +1530,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0121",
+            "columnId": "id0123",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -1435,44 +1540,59 @@
         ]
       },
       {
-        "id": "id0069",
-        "kind": "bar-chart",
-        "name": "Sales Amount by Store Region",
+        "id": "id0070",
+        "kind": "pivot-table",
+        "name": "Brand: sales and units",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
           "elementId": "id0008"
         },
-        "xAxis": {
-          "columnId": "id0122"
-        },
-        "yAxis": {
-          "columnIds": [
-            "id0123"
-          ]
-        },
-        "orientation": "horizontal",
-        "stacking": "none",
-        "dataLabel": {
-          "labels": "shown"
+        "rowsBy": [
+          {
+            "columnId": "id0124",
+            "sort": {
+              "by": "id0124",
+              "direction": "ascending"
+            }
+          }
+        ],
+        "columnsBy": [],
+        "values": [
+          "id0125",
+          "id0126"
+        ],
+        "totals": {
+          "showGrandTotals": "shown",
+          "grandTotalFontWeight": "bold",
+          "totalPosition": "last"
         },
         "columns": [
           {
-            "id": "id0122",
-            "formula": "[Sales/Store/Store Region]",
-            "name": "Store Region"
+            "id": "id0124",
+            "formula": "Coalesce([Sales/SKU/Product/Brand], \"(Blank)\")",
+            "name": "Brand"
           },
           {
-            "id": "id0123",
+            "id": "id0125",
             "formula": "[Metrics/Sales Amount]",
             "name": "Sales Amount",
             "format": {
               "kind": "number",
-              "formatString": ",.2s"
+              "formatString": ",.2f"
             }
           },
           {
-            "id": "id0070",
+            "id": "id0126",
+            "formula": "[Metrics/Units]",
+            "name": "Units",
+            "format": {
+              "kind": "number",
+              "formatString": ",.0f"
+            }
+          },
+          {
+            "id": "id0071",
             "formula": "[Sales/SKU/Product/Category/Category Name]",
             "name": "Category Name (SKU ∕ Product ∕ Category)"
           },
@@ -1522,139 +1642,9 @@
             "name": "Size (SKU)"
           },
           {
-            "id": "id0124",
+            "id": "id0127",
             "formula": "[Sales/Category Name (Category)]",
             "name": "Category Name (Category)"
-          }
-        ],
-        "filters": [
-          {
-            "id": "id0011",
-            "columnId": "id0124",
-            "kind": "list",
-            "mode": "exclude",
-            "values": [
-              "Discontinued"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "id0071",
-        "kind": "table",
-        "name": "Brand: sales and units",
-        "source": {
-          "kind": "data-model",
-          "dataModelId": "id0007",
-          "elementId": "id0008"
-        },
-        "groupings": [
-          {
-            "id": "id0125",
-            "groupBy": [
-              "id0126"
-            ],
-            "calculations": [
-              "id0127",
-              "id0128"
-            ],
-            "sort": [
-              {
-                "columnId": "id0126",
-                "direction": "ascending"
-              }
-            ]
-          }
-        ],
-        "columns": [
-          {
-            "id": "id0126",
-            "formula": "[Sales/SKU/Product/Brand]",
-            "name": "Brand"
-          },
-          {
-            "id": "id0127",
-            "formula": "[Metrics/Sales Amount]",
-            "name": "Sales Amount",
-            "format": {
-              "kind": "number",
-              "formatString": ",.2f"
-            }
-          },
-          {
-            "id": "id0128",
-            "formula": "[Metrics/Units]",
-            "name": "Units",
-            "format": {
-              "kind": "number",
-              "formatString": ",.0f"
-            }
-          },
-          {
-            "id": "id0072",
-            "formula": "[Sales/SKU/Product/Category/Category Name]",
-            "name": "Category Name (SKU ∕ Product ∕ Category)",
-            "hidden": true
-          },
-          {
-            "id": "id0077",
-            "formula": "[Sales/SKU/Product/Brand]",
-            "name": "Brand (Product)",
-            "hidden": true
-          },
-          {
-            "id": "id0082",
-            "formula": "If(IsNull([Sales/SKU/Product/Private Label]), Null, If([Sales/SKU/Product/Private Label], \"True\", \"False\"))",
-            "name": "Private Label (SKU ∕ Product)",
-            "hidden": true
-          },
-          {
-            "id": "id0087",
-            "formula": "[Sales/Customer/Customer Region]",
-            "name": "Customer Region (Customer)",
-            "hidden": true
-          },
-          {
-            "id": "id0092",
-            "formula": "[Sales/Customer/Segment]",
-            "name": "Segment (Customer)",
-            "hidden": true
-          },
-          {
-            "id": "id0097",
-            "formula": "If(IsNull([Sales/Customer/Loyalty Member]), Null, If([Sales/Customer/Loyalty Member], \"True\", \"False\"))",
-            "name": "Loyalty Member (Customer)",
-            "hidden": true
-          },
-          {
-            "id": "id0102",
-            "formula": "[Sales/Store/Store Region]",
-            "name": "Store Region (Store)",
-            "hidden": true
-          },
-          {
-            "id": "id0107",
-            "formula": "[Sales/Store/Channel]",
-            "name": "Channel (Store)",
-            "hidden": true
-          },
-          {
-            "id": "id0112",
-            "formula": "[Sales/Date/Year]",
-            "name": "Year (Date)",
-            "hidden": true
-          },
-          {
-            "id": "id0117",
-            "formula": "[Sales/SKU/Size]",
-            "name": "Size (SKU)",
-            "hidden": true
-          },
-          {
-            "id": "id0129",
-            "formula": "[Sales/Category Name (Category)]",
-            "name": "Category Name (Category)",
-            "hidden": true
           }
         ],
         "tableStyle": {
@@ -1666,7 +1656,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0129",
+            "columnId": "id0127",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -1676,7 +1666,7 @@
         ]
       },
       {
-        "id": "id0130",
+        "id": "id0128",
         "kind": "container",
         "style": {
           "backgroundColor": "#0F172A",
@@ -1684,25 +1674,25 @@
         }
       },
       {
-        "id": "id0131",
+        "id": "id0129",
         "kind": "text",
         "body": "# <span style=\"color: #FFFFFF\">Slicers</span>"
       },
       {
-        "id": "id0132",
+        "id": "id0130",
         "kind": "container"
       },
       {
-        "id": "id0133",
+        "id": "id0131",
         "kind": "control",
         "name": "Year",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0134"
+            "elementId": "id0132"
           },
-          "columnId": "id0135"
+          "columnId": "id0133"
         },
         "controlId": "YearFilter2",
         "controlType": "list",
@@ -1710,6 +1700,13 @@
         "selectionMode": "multiple",
         "values": [],
         "filters": [
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0132"
+            },
+            "columnId": "id0133"
+          },
           {
             "source": {
               "kind": "table",
@@ -1786,18 +1783,11 @@
               "elementId": "id0154"
             },
             "columnId": "id0155"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0156"
-            },
-            "columnId": "id0157"
           }
         ]
       },
       {
-        "id": "id0134",
+        "id": "id0132",
         "kind": "kpi-chart",
         "name": "Sales Amount (4)",
         "source": {
@@ -1806,7 +1796,7 @@
           "elementId": "id0008"
         },
         "value": {
-          "columnId": "id0158",
+          "columnId": "id0156",
           "color": "#118DFF"
         },
         "layout": {
@@ -1815,7 +1805,7 @@
         },
         "columns": [
           {
-            "id": "id0158",
+            "id": "id0156",
             "formula": "Sum(Coalesce([Sales/Quantity], 0) * Coalesce([Sales/Unit Price], 0) * (1 - Coalesce([Sales/Discount], 0)))",
             "name": "Sales Amount",
             "format": {
@@ -1824,12 +1814,12 @@
             }
           },
           {
-            "id": "id0135",
+            "id": "id0133",
             "formula": "[Sales/Date/Year]",
             "name": "Year (Date)"
           },
           {
-            "id": "id0159",
+            "id": "id0157",
             "formula": "[Sales/Category Name (Category)]",
             "name": "Category Name (Category)"
           }
@@ -1837,7 +1827,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0159",
+            "columnId": "id0157",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -1847,9 +1837,43 @@
         ]
       },
       {
-        "id": "id0144",
+        "id": "id0142",
         "kind": "kpi-chart",
         "name": "Sales YTD",
+        "source": {
+          "kind": "data-model",
+          "dataModelId": "id0007",
+          "elementId": "id0158"
+        },
+        "value": {
+          "columnId": "id0159",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "id0159",
+            "formula": "Sum(If([Sales by month/Month] = Max([Sales by month/Month]), [Sales by month/Sales YTD], Null))",
+            "name": "Sales YTD",
+            "format": {
+              "kind": "number",
+              "formatString": ",.3s"
+            }
+          },
+          {
+            "id": "id0143",
+            "formula": "[Sales by month/Year Number]",
+            "name": "Year Number"
+          }
+        ]
+      },
+      {
+        "id": "id0134",
+        "kind": "kpi-chart",
+        "name": "Sales QTD",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
@@ -1866,24 +1890,24 @@
         "columns": [
           {
             "id": "id0161",
-            "formula": "Sum(If([Sales by month/Month] = Max([Sales by month/Month]), [Sales by month/Sales YTD], Null))",
-            "name": "Sales YTD",
+            "formula": "Sum(If([Sales by quarter (quarter reset)/Quarter] = Max([Sales by quarter (quarter reset)/Quarter]), [Sales by quarter (quarter reset)/Sales QTD], Null))",
+            "name": "Sales QTD",
             "format": {
               "kind": "number",
               "formatString": ",.3s"
             }
           },
           {
-            "id": "id0145",
-            "formula": "[Sales by month/Year Number]",
+            "id": "id0135",
+            "formula": "[Sales by quarter (quarter reset)/Year Number]",
             "name": "Year Number"
           }
         ]
       },
       {
-        "id": "id0136",
+        "id": "id0140",
         "kind": "kpi-chart",
-        "name": "Sales QTD",
+        "name": "Sales MTD",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
@@ -1900,40 +1924,6 @@
         "columns": [
           {
             "id": "id0163",
-            "formula": "Sum(If([Sales by quarter (quarter reset)/Quarter] = Max([Sales by quarter (quarter reset)/Quarter]), [Sales by quarter (quarter reset)/Sales QTD], Null))",
-            "name": "Sales QTD",
-            "format": {
-              "kind": "number",
-              "formatString": ",.3s"
-            }
-          },
-          {
-            "id": "id0137",
-            "formula": "[Sales by quarter (quarter reset)/Year Number]",
-            "name": "Year Number"
-          }
-        ]
-      },
-      {
-        "id": "id0142",
-        "kind": "kpi-chart",
-        "name": "Sales MTD",
-        "source": {
-          "kind": "data-model",
-          "dataModelId": "id0007",
-          "elementId": "id0164"
-        },
-        "value": {
-          "columnId": "id0165",
-          "color": "#118DFF"
-        },
-        "layout": {
-          "titleOrient": "bottom",
-          "anchor": "center"
-        },
-        "columns": [
-          {
-            "id": "id0165",
             "formula": "Sum(If([Sales by month (month reset)/Month] = Max([Sales by month (month reset)/Month]), [Sales by month (month reset)/Sales MTD], Null))",
             "name": "Sales MTD",
             "format": {
@@ -1942,20 +1932,54 @@
             }
           },
           {
-            "id": "id0143",
+            "id": "id0141",
             "formula": "[Sales by month (month reset)/Year Number]",
             "name": "Year Number"
           }
         ]
       },
       {
-        "id": "id0146",
+        "id": "id0144",
         "kind": "kpi-chart",
         "name": "Sales PY",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
-          "elementId": "id0160"
+          "elementId": "id0158"
+        },
+        "value": {
+          "columnId": "id0164",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "id0164",
+            "formula": "Sum([Sales by month/Sales PY])",
+            "name": "Sales PY",
+            "format": {
+              "kind": "number",
+              "formatString": ",.3s"
+            }
+          },
+          {
+            "id": "id0145",
+            "formula": "[Sales by month/Year Number]",
+            "name": "Year Number"
+          }
+        ]
+      },
+      {
+        "id": "id0138",
+        "kind": "kpi-chart",
+        "name": "Sales YoY %",
+        "source": {
+          "kind": "data-model",
+          "dataModelId": "id0007",
+          "elementId": "id0165"
         },
         "value": {
           "columnId": "id0166",
@@ -1968,28 +1992,28 @@
         "columns": [
           {
             "id": "id0166",
-            "formula": "Sum([Sales by month/Sales PY])",
-            "name": "Sales PY",
+            "formula": "Sum([Sales by quarter/Sales YoY % (numerator)]) / NullIf(Sum([Sales by quarter/Sales YoY % (denominator)]), 0)",
+            "name": "Sales YoY %",
             "format": {
               "kind": "number",
-              "formatString": ",.3s"
+              "formatString": ".1%"
             }
           },
           {
-            "id": "id0147",
-            "formula": "[Sales by month/Year Number]",
+            "id": "id0139",
+            "formula": "[Sales by quarter/Year Number]",
             "name": "Year Number"
           }
         ]
       },
       {
-        "id": "id0140",
+        "id": "id0167",
         "kind": "kpi-chart",
-        "name": "Sales YoY %",
+        "name": "Sales YTD (As Of)",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
-          "elementId": "id0167"
+          "elementId": "id0008"
         },
         "value": {
           "columnId": "id0168",
@@ -2002,40 +2026,6 @@
         "columns": [
           {
             "id": "id0168",
-            "formula": "Sum([Sales by quarter/Sales YoY % (numerator)]) / NullIf(Sum([Sales by quarter/Sales YoY % (denominator)]), 0)",
-            "name": "Sales YoY %",
-            "format": {
-              "kind": "number",
-              "formatString": ".1%"
-            }
-          },
-          {
-            "id": "id0141",
-            "formula": "[Sales by quarter/Year Number]",
-            "name": "Year Number"
-          }
-        ]
-      },
-      {
-        "id": "id0169",
-        "kind": "kpi-chart",
-        "name": "Sales YTD (As Of)",
-        "source": {
-          "kind": "data-model",
-          "dataModelId": "id0007",
-          "elementId": "id0008"
-        },
-        "value": {
-          "columnId": "id0170",
-          "color": "#118DFF"
-        },
-        "layout": {
-          "titleOrient": "bottom",
-          "anchor": "center"
-        },
-        "columns": [
-          {
-            "id": "id0170",
             "formula": "SumIf(Coalesce([Sales/Quantity], 0) * Coalesce([Sales/Unit Price], 0) * (1 - Coalesce([Sales/Discount], 0)), [Sales/Date (Date)] >= DateTrunc(\"year\", [Sales/As Of Date]) and [Sales/Date (Date)] <= [Sales/As Of Date])",
             "name": "Sales YTD (As Of)",
             "format": {
@@ -2044,7 +2034,7 @@
             }
           },
           {
-            "id": "id0171",
+            "id": "id0169",
             "formula": "[Sales/Category Name (Category)]",
             "name": "Category Name (Category)"
           }
@@ -2052,7 +2042,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0171",
+            "columnId": "id0169",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -2062,26 +2052,26 @@
         ]
       },
       {
-        "id": "id0148",
+        "id": "id0146",
         "kind": "line-chart",
         "name": "Sales Amount vs prior year by month",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
-          "elementId": "id0160"
+          "elementId": "id0158"
         },
         "xAxis": {
-          "columnId": "id0172"
+          "columnId": "id0170"
         },
         "yAxis": {
           "columnIds": [
-            "id0173",
-            "id0174"
+            "id0171",
+            "id0172"
           ]
         },
         "columns": [
           {
-            "id": "id0172",
+            "id": "id0170",
             "formula": "[Sales by month/Month]",
             "name": "Month Start",
             "format": {
@@ -2090,7 +2080,7 @@
             }
           },
           {
-            "id": "id0173",
+            "id": "id0171",
             "formula": "Sum([Sales by month/Sales Amount])",
             "name": "Sales Amount",
             "format": {
@@ -2099,7 +2089,60 @@
             }
           },
           {
+            "id": "id0172",
+            "formula": "Sum([Sales by month/Sales PY])",
+            "name": "Sales PY",
+            "format": {
+              "kind": "number",
+              "formatString": ",.2s"
+            }
+          },
+          {
+            "id": "id0147",
+            "formula": "[Sales by month/Year Number]",
+            "name": "Year Number"
+          }
+        ]
+      },
+      {
+        "id": "id0148",
+        "kind": "bar-chart",
+        "name": "Sales Amount and prior year by year",
+        "source": {
+          "kind": "data-model",
+          "dataModelId": "id0007",
+          "elementId": "id0158"
+        },
+        "xAxis": {
+          "columnId": "id0173"
+        },
+        "yAxis": {
+          "columnIds": [
+            "id0174",
+            "id0175"
+          ]
+        },
+        "stacking": "none",
+        "dataLabel": {
+          "labels": "shown"
+        },
+        "columns": [
+          {
+            "id": "id0173",
+            "formula": "[Sales by month/Year Number]",
+            "name": "Year"
+          },
+          {
             "id": "id0174",
+            "formula": "Sum([Sales by month/Sales Amount])",
+            "name": "Sales Amount",
+            "format": {
+              "kind": "number",
+              "formatString": ",.2s"
+            }
+          },
+          {
+            "id": "id0175",
             "formula": "Sum([Sales by month/Sales PY])",
             "name": "Sales PY",
             "format": {
@@ -2115,81 +2158,28 @@
         ]
       },
       {
-        "id": "id0150",
-        "kind": "bar-chart",
-        "name": "Sales Amount and prior year by year",
-        "source": {
-          "kind": "data-model",
-          "dataModelId": "id0007",
-          "elementId": "id0160"
-        },
-        "xAxis": {
-          "columnId": "id0175"
-        },
-        "yAxis": {
-          "columnIds": [
-            "id0176",
-            "id0177"
-          ]
-        },
-        "stacking": "none",
-        "dataLabel": {
-          "labels": "shown"
-        },
-        "columns": [
-          {
-            "id": "id0175",
-            "formula": "[Sales by month/Year Number]",
-            "name": "Year"
-          },
-          {
-            "id": "id0176",
-            "formula": "Sum([Sales by month/Sales Amount])",
-            "name": "Sales Amount",
-            "format": {
-              "kind": "number",
-              "formatString": ",.2s"
-            }
-          },
-          {
-            "id": "id0177",
-            "formula": "Sum([Sales by month/Sales PY])",
-            "name": "Sales PY",
-            "format": {
-              "kind": "number",
-              "formatString": ",.2s"
-            }
-          },
-          {
-            "id": "id0151",
-            "formula": "[Sales by month/Year Number]",
-            "name": "Year Number"
-          }
-        ]
-      },
-      {
-        "id": "id0138",
+        "id": "id0136",
         "kind": "table",
         "name": "Quarter: sales, QTD, YoY",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
-          "elementId": "id0162"
+          "elementId": "id0160"
         },
         "groupings": [
           {
-            "id": "id0178",
+            "id": "id0176",
             "groupBy": [
+              "id0177",
+              "id0178"
+            ],
+            "calculations": [
               "id0179",
               "id0180"
             ],
-            "calculations": [
-              "id0181",
-              "id0182"
-            ],
             "sort": [
               {
-                "columnId": "id0179",
+                "columnId": "id0177",
                 "direction": "ascending"
               }
             ]
@@ -2197,17 +2187,17 @@
         ],
         "columns": [
           {
-            "id": "id0179",
+            "id": "id0177",
             "formula": "[Sales by quarter (quarter reset)/Year Number]",
             "name": "Year"
           },
           {
-            "id": "id0180",
+            "id": "id0178",
             "formula": "[Sales by quarter (quarter reset)/Quarter Number]",
             "name": "Quarter"
           },
           {
-            "id": "id0181",
+            "id": "id0179",
             "formula": "Sum([Sales by quarter (quarter reset)/Sales Amount])",
             "name": "Sales Amount",
             "format": {
@@ -2216,7 +2206,7 @@
             }
           },
           {
-            "id": "id0182",
+            "id": "id0180",
             "formula": "Sum(If([Sales by quarter (quarter reset)/Quarter] = Max([Sales by quarter (quarter reset)/Quarter]), [Sales by quarter (quarter reset)/Sales QTD], Null))",
             "name": "Sales QTD",
             "format": {
@@ -2225,7 +2215,7 @@
             }
           },
           {
-            "id": "id0139",
+            "id": "id0137",
             "formula": "[Sales by quarter (quarter reset)/Year Number]",
             "name": "Year Number",
             "hidden": true
@@ -2239,7 +2229,7 @@
         }
       },
       {
-        "id": "id0183",
+        "id": "id0181",
         "kind": "container",
         "style": {
           "backgroundColor": "#0F172A",
@@ -2247,31 +2237,31 @@
         }
       },
       {
-        "id": "id0184",
+        "id": "id0182",
         "kind": "text",
         "body": "# <span style=\"color: #FFFFFF\">Trends</span>"
       },
       {
-        "id": "id0185",
+        "id": "id0183",
         "kind": "container"
       },
       {
-        "id": "id0186",
+        "id": "id0184",
         "kind": "control",
         "controlId": "YearFilter2",
         "controlType": "synced"
       },
       {
-        "id": "id0187",
+        "id": "id0185",
         "kind": "control",
         "name": "Customer Region",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0188"
+            "elementId": "id0186"
           },
-          "columnId": "id0189"
+          "columnId": "id0187"
         },
         "controlId": "CustomerRegionFilter2",
         "controlType": "list",
@@ -2282,6 +2272,13 @@
           {
             "source": {
               "kind": "table",
+              "elementId": "id0186"
+            },
+            "columnId": "id0187"
+          },
+          {
+            "source": {
+              "kind": "table",
               "elementId": "id0188"
             },
             "columnId": "id0189"
@@ -2289,44 +2286,37 @@
           {
             "source": {
               "kind": "table",
-              "elementId": "id0190"
+              "elementId": "id0150"
             },
-            "columnId": "id0191"
+            "columnId": "id0190"
           },
           {
             "source": {
               "kind": "table",
               "elementId": "id0152"
             },
-            "columnId": "id0192"
+            "columnId": "id0191"
           },
           {
             "source": {
               "kind": "table",
               "elementId": "id0154"
             },
-            "columnId": "id0193"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0156"
-            },
-            "columnId": "id0194"
+            "columnId": "id0192"
           }
         ]
       },
       {
-        "id": "id0195",
+        "id": "id0193",
         "kind": "control",
         "name": "Store Region",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0188"
+            "elementId": "id0186"
           },
-          "columnId": "id0196"
+          "columnId": "id0194"
         },
         "controlId": "StoreRegionFilter2",
         "controlType": "list",
@@ -2337,51 +2327,51 @@
           {
             "source": {
               "kind": "table",
+              "elementId": "id0186"
+            },
+            "columnId": "id0194"
+          },
+          {
+            "source": {
+              "kind": "table",
               "elementId": "id0188"
+            },
+            "columnId": "id0195"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0150"
             },
             "columnId": "id0196"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0190"
+              "elementId": "id0152"
             },
             "columnId": "id0197"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0152"
-            },
-            "columnId": "id0198"
-          },
-          {
-            "source": {
-              "kind": "table",
               "elementId": "id0154"
             },
-            "columnId": "id0199"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0156"
-            },
-            "columnId": "id0200"
+            "columnId": "id0198"
           }
         ]
       },
       {
-        "id": "id0201",
+        "id": "id0199",
         "kind": "control",
         "name": "Segment",
         "source": {
           "kind": "source",
           "source": {
             "kind": "table",
-            "elementId": "id0188"
+            "elementId": "id0186"
           },
-          "columnId": "id0202"
+          "columnId": "id0200"
         },
         "controlId": "SegmentFilter2",
         "controlType": "list",
@@ -2392,51 +2382,51 @@
           {
             "source": {
               "kind": "table",
+              "elementId": "id0186"
+            },
+            "columnId": "id0200"
+          },
+          {
+            "source": {
+              "kind": "table",
               "elementId": "id0188"
+            },
+            "columnId": "id0201"
+          },
+          {
+            "source": {
+              "kind": "table",
+              "elementId": "id0150"
             },
             "columnId": "id0202"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0190"
+              "elementId": "id0152"
             },
             "columnId": "id0203"
           },
           {
             "source": {
               "kind": "table",
-              "elementId": "id0152"
-            },
-            "columnId": "id0204"
-          },
-          {
-            "source": {
-              "kind": "table",
               "elementId": "id0154"
             },
-            "columnId": "id0205"
-          },
-          {
-            "source": {
-              "kind": "table",
-              "elementId": "id0156"
-            },
-            "columnId": "id0206"
+            "columnId": "id0204"
           }
         ]
       },
       {
-        "id": "id0152",
+        "id": "id0150",
         "kind": "kpi-chart",
         "name": "Sales R28",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
-          "elementId": "id0207"
+          "elementId": "id0205"
         },
         "value": {
-          "columnId": "id0208",
+          "columnId": "id0206",
           "color": "#118DFF"
         },
         "layout": {
@@ -2445,7 +2435,7 @@
         },
         "columns": [
           {
-            "id": "id0208",
+            "id": "id0206",
             "formula": "Sum(If([Sales – rolling 28 days by day/Day] = Max([Sales – rolling 28 days by day/Day]), [Sales – rolling 28 days by day/Sales R28], Null))",
             "name": "Sales R28",
             "format": {
@@ -2454,17 +2444,135 @@
             }
           },
           {
-            "id": "id0192",
+            "id": "id0190",
             "formula": "[Sales – rolling 28 days by day/Customer Region]",
             "name": "Customer Region"
           },
           {
-            "id": "id0198",
+            "id": "id0196",
             "formula": "[Sales – rolling 28 days by day/Store Region]",
             "name": "Store Region"
           },
           {
-            "id": "id0204",
+            "id": "id0202",
+            "formula": "[Sales – rolling 28 days by day/Segment]",
+            "name": "Segment"
+          },
+          {
+            "id": "id0151",
+            "formula": "Year([Sales – rolling 28 days by day/Day])",
+            "name": "Year (filter)"
+          }
+        ]
+      },
+      {
+        "id": "id0186",
+        "kind": "kpi-chart",
+        "name": "Sales Amount (5)",
+        "source": {
+          "kind": "data-model",
+          "dataModelId": "id0007",
+          "elementId": "id0008"
+        },
+        "value": {
+          "columnId": "id0207",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "id0207",
+            "formula": "Sum(Coalesce([Sales/Quantity], 0) * Coalesce([Sales/Unit Price], 0) * (1 - Coalesce([Sales/Discount], 0)))",
+            "name": "Sales Amount",
+            "format": {
+              "kind": "number",
+              "formatString": ",.3s"
+            }
+          },
+          {
+            "id": "id0187",
+            "formula": "[Sales/Customer/Customer Region]",
+            "name": "Customer Region (Customer)"
+          },
+          {
+            "id": "id0194",
+            "formula": "[Sales/Store/Store Region]",
+            "name": "Store Region (Store)"
+          },
+          {
+            "id": "id0200",
+            "formula": "[Sales/Customer/Segment]",
+            "name": "Segment (Customer)"
+          },
+          {
+            "id": "id0208",
+            "formula": "[Sales/Category Name (Category)]",
+            "name": "Category Name (Category)"
+          }
+        ],
+        "filters": [
+          {
+            "id": "id0011",
+            "columnId": "id0208",
+            "kind": "list",
+            "mode": "exclude",
+            "values": [
+              "Discontinued"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "id0152",
+        "kind": "line-chart",
+        "name": "Sales R28 by day",
+        "source": {
+          "kind": "data-model",
+          "dataModelId": "id0007",
+          "elementId": "id0205"
+        },
+        "xAxis": {
+          "columnId": "id0209"
+        },
+        "yAxis": {
+          "columnIds": [
+            "id0210"
+          ]
+        },
+        "columns": [
+          {
+            "id": "id0209",
+            "formula": "[Sales – rolling 28 days by day/Day]",
+            "name": "Date",
+            "format": {
+              "kind": "datetime",
+              "formatString": "%Y-%m-%d"
+            }
+          },
+          {
+            "id": "id0210",
+            "formula": "Sum(If([Sales – rolling 28 days by day/Day] = Max([Sales – rolling 28 days by day/Day]), [Sales – rolling 28 days by day/Sales R28], Null))",
+            "name": "Sales R28",
+            "format": {
+              "kind": "number",
+              "formatString": ",.2s"
+            }
+          },
+          {
+            "id": "id0191",
+            "formula": "[Sales – rolling 28 days by day/Customer Region]",
+            "name": "Customer Region"
+          },
+          {
+            "id": "id0197",
+            "formula": "[Sales – rolling 28 days by day/Store Region]",
+            "name": "Store Region"
+          },
+          {
+            "id": "id0203",
             "formula": "[Sales – rolling 28 days by day/Segment]",
             "name": "Segment"
           },
@@ -2477,124 +2585,6 @@
       },
       {
         "id": "id0188",
-        "kind": "kpi-chart",
-        "name": "Sales Amount (5)",
-        "source": {
-          "kind": "data-model",
-          "dataModelId": "id0007",
-          "elementId": "id0008"
-        },
-        "value": {
-          "columnId": "id0209",
-          "color": "#118DFF"
-        },
-        "layout": {
-          "titleOrient": "bottom",
-          "anchor": "center"
-        },
-        "columns": [
-          {
-            "id": "id0209",
-            "formula": "Sum(Coalesce([Sales/Quantity], 0) * Coalesce([Sales/Unit Price], 0) * (1 - Coalesce([Sales/Discount], 0)))",
-            "name": "Sales Amount",
-            "format": {
-              "kind": "number",
-              "formatString": ",.3s"
-            }
-          },
-          {
-            "id": "id0189",
-            "formula": "[Sales/Customer/Customer Region]",
-            "name": "Customer Region (Customer)"
-          },
-          {
-            "id": "id0196",
-            "formula": "[Sales/Store/Store Region]",
-            "name": "Store Region (Store)"
-          },
-          {
-            "id": "id0202",
-            "formula": "[Sales/Customer/Segment]",
-            "name": "Segment (Customer)"
-          },
-          {
-            "id": "id0210",
-            "formula": "[Sales/Category Name (Category)]",
-            "name": "Category Name (Category)"
-          }
-        ],
-        "filters": [
-          {
-            "id": "id0011",
-            "columnId": "id0210",
-            "kind": "list",
-            "mode": "exclude",
-            "values": [
-              "Discontinued"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "id0154",
-        "kind": "line-chart",
-        "name": "Sales R28 by day",
-        "source": {
-          "kind": "data-model",
-          "dataModelId": "id0007",
-          "elementId": "id0207"
-        },
-        "xAxis": {
-          "columnId": "id0211"
-        },
-        "yAxis": {
-          "columnIds": [
-            "id0212"
-          ]
-        },
-        "columns": [
-          {
-            "id": "id0211",
-            "formula": "[Sales – rolling 28 days by day/Day]",
-            "name": "Date",
-            "format": {
-              "kind": "datetime",
-              "formatString": "%Y-%m-%d"
-            }
-          },
-          {
-            "id": "id0212",
-            "formula": "Sum(If([Sales – rolling 28 days by day/Day] = Max([Sales – rolling 28 days by day/Day]), [Sales – rolling 28 days by day/Sales R28], Null))",
-            "name": "Sales R28",
-            "format": {
-              "kind": "number",
-              "formatString": ",.2s"
-            }
-          },
-          {
-            "id": "id0193",
-            "formula": "[Sales – rolling 28 days by day/Customer Region]",
-            "name": "Customer Region"
-          },
-          {
-            "id": "id0199",
-            "formula": "[Sales – rolling 28 days by day/Store Region]",
-            "name": "Store Region"
-          },
-          {
-            "id": "id0205",
-            "formula": "[Sales – rolling 28 days by day/Segment]",
-            "name": "Segment"
-          },
-          {
-            "id": "id0155",
-            "formula": "Year([Sales – rolling 28 days by day/Day])",
-            "name": "Year (filter)"
-          }
-        ]
-      },
-      {
-        "id": "id0190",
         "kind": "table",
         "name": "Store Region: R28 and sales",
         "source": {
@@ -2604,16 +2594,16 @@
         },
         "groupings": [
           {
-            "id": "id0213",
+            "id": "id0211",
             "groupBy": [
-              "id0214"
+              "id0212"
             ],
             "calculations": [
-              "id0215"
+              "id0213"
             ],
             "sort": [
               {
-                "columnId": "id0214",
+                "columnId": "id0212",
                 "direction": "ascending"
               }
             ]
@@ -2621,12 +2611,12 @@
         ],
         "columns": [
           {
-            "id": "id0214",
+            "id": "id0212",
             "formula": "[Sales/Store/Store Region]",
             "name": "Store Region"
           },
           {
-            "id": "id0215",
+            "id": "id0213",
             "formula": "[Metrics/Sales Amount]",
             "name": "Sales Amount",
             "format": {
@@ -2635,25 +2625,25 @@
             }
           },
           {
-            "id": "id0191",
+            "id": "id0189",
             "formula": "[Sales/Customer/Customer Region]",
             "name": "Customer Region (Customer)",
             "hidden": true
           },
           {
-            "id": "id0197",
+            "id": "id0195",
             "formula": "[Sales/Store/Store Region]",
             "name": "Store Region (Store)",
             "hidden": true
           },
           {
-            "id": "id0203",
+            "id": "id0201",
             "formula": "[Sales/Customer/Segment]",
             "name": "Segment (Customer)",
             "hidden": true
           },
           {
-            "id": "id0216",
+            "id": "id0214",
             "formula": "[Sales/Category Name (Category)]",
             "name": "Category Name (Category)",
             "hidden": true
@@ -2668,7 +2658,7 @@
         "filters": [
           {
             "id": "id0011",
-            "columnId": "id0216",
+            "columnId": "id0214",
             "kind": "list",
             "mode": "exclude",
             "values": [
@@ -2678,20 +2668,20 @@
         ]
       },
       {
-        "id": "id0156",
+        "id": "id0154",
         "kind": "bar-chart",
         "name": "Sales R28 by Customer Region",
         "source": {
           "kind": "data-model",
           "dataModelId": "id0007",
-          "elementId": "id0207"
+          "elementId": "id0205"
         },
         "xAxis": {
-          "columnId": "id0217"
+          "columnId": "id0215"
         },
         "yAxis": {
           "columnIds": [
-            "id0218"
+            "id0216"
           ]
         },
         "stacking": "none",
@@ -2700,12 +2690,12 @@
         },
         "columns": [
           {
-            "id": "id0217",
+            "id": "id0215",
             "formula": "[Sales – rolling 28 days by day/Customer Region]",
             "name": "Customer Region"
           },
           {
-            "id": "id0218",
+            "id": "id0216",
             "formula": "Sum(If([Sales – rolling 28 days by day/Day] = Max([Sales – rolling 28 days by day/Day]), [Sales – rolling 28 days by day/Sales R28], Null))",
             "name": "Sales R28",
             "format": {
@@ -2714,29 +2704,29 @@
             }
           },
           {
-            "id": "id0194",
+            "id": "id0192",
             "formula": "[Sales – rolling 28 days by day/Customer Region]",
             "name": "Customer Region (filter)"
           },
           {
-            "id": "id0200",
+            "id": "id0198",
             "formula": "[Sales – rolling 28 days by day/Store Region]",
             "name": "Store Region"
           },
           {
-            "id": "id0206",
+            "id": "id0204",
             "formula": "[Sales – rolling 28 days by day/Segment]",
             "name": "Segment"
           },
           {
-            "id": "id0157",
+            "id": "id0155",
             "formula": "Year([Sales – rolling 28 days by day/Day])",
             "name": "Year (filter)"
           }
         ]
       },
       {
-        "id": "id0219",
+        "id": "id0217",
         "kind": "container",
         "style": {
           "backgroundColor": "#0F172A",
@@ -2744,12 +2734,12 @@
         }
       },
       {
-        "id": "id0220",
+        "id": "id0218",
         "kind": "text",
         "body": "# <span style=\"color: #FFFFFF\">Rolling</span>"
       },
       {
-        "id": "id0221",
+        "id": "id0219",
         "kind": "container"
       }
     ],
@@ -2820,5 +2810,5 @@
       }
     }
   },
-  "folderId": "id0222"
+  "folderId": "id0220"
 }

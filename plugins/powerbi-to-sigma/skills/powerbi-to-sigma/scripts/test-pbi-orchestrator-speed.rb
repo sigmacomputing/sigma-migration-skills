@@ -360,6 +360,21 @@ Dir.mktmpdir('pbi-stop-before-post') do |sdir|
   out, st = Open3.capture2e(env, *stop_args.call(File.join(sdir, 'w3'), '--no-reuse'))
   check(st.exitstatus == 0 && out.include?('STOP BEFORE POST: data model spec is ready') && writes.call.empty?,
         "the build-new path still stops after validation with no writes (exit #{st.exitstatus}, writes #{writes.call.inspect})#{st.exitstatus == 0 ? '' : "\n#{out.lines.last(15).join}"}")
+
+  # Default artifact name: --name wins; else --source-title (the report's own name); else the model
+  # file's basename. The DM carries the same name ("<name> DM (from Power BI)"), so a run that only
+  # knows the report title no longer lands "model (from Power BI)" for a model file called model.bim.
+  dm_name = ->(work) { (JSON.parse(File.read(File.join(work, 'dm-spec.json')))['name'] rescue nil) }
+  check(dm_name.call(File.join(sdir, 'w3')) == 'model DM (from Power BI)',
+        "no --name and no --source-title: named from the model file (got #{dm_name.call(File.join(sdir, 'w3')).inspect})")
+  w4 = File.join(sdir, 'w4')
+  out, st = Open3.capture2e(env, *stop_args.call(w4, '--no-reuse', '--source-title', 'Retail Performance & Trends'))
+  check(st.exitstatus == 0 && dm_name.call(w4) == 'Retail Performance & Trends DM (from Power BI)',
+        "--source-title names the artifacts when --name is omitted (got #{dm_name.call(w4).inspect}, exit #{st.exitstatus})")
+  w5 = File.join(sdir, 'w5')
+  out, st = Open3.capture2e(env, *stop_args.call(w5, '--no-reuse', '--source-title', 'Retail Performance & Trends', '--name', 'Pinned Name (from Power BI)'))
+  check(st.exitstatus == 0 && dm_name.call(w5) == 'Pinned Name DM (from Power BI)',
+        "an explicit --name still wins over --source-title (got #{dm_name.call(w5).inspect}, exit #{st.exitstatus})")
 end
 
 puts
