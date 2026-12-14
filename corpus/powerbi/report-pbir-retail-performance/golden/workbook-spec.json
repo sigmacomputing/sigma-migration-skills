@@ -1,0 +1,627 @@
+{
+  "name": "Retail Performance & Trends",
+  "document": {
+    "schemaVersion": 1,
+    "kind": "workbook",
+    "pages": [
+      {
+        "id": "page-data",
+        "name": "Data",
+        "visibility": "hidden"
+      },
+      {
+        "id": "page-page1",
+        "name": "Retail Performance & Trends"
+      }
+    ],
+    "elements": [
+      {
+        "id": "master-c83b17e6",
+        "kind": "table",
+        "name": "C83B17",
+        "source": {
+          "dataModelId": "dm-fixture",
+          "elementId": "AAAAAAAABN",
+          "kind": "data-model"
+        },
+        "columns": [
+          {
+            "id": "mc-749408069e",
+            "name": "Order Id",
+            "formula": "[ORDER_FACT View/Order Id]"
+          },
+          {
+            "id": "mc-4be056809b",
+            "name": "Customer Key",
+            "formula": "[ORDER_FACT View/Customer Key]"
+          },
+          {
+            "id": "mc-265f5d4c2a",
+            "name": "Product Key",
+            "formula": "[ORDER_FACT View/Product Key]"
+          },
+          {
+            "id": "mc-5c984b0126",
+            "name": "Order Store Key",
+            "formula": "[ORDER_FACT View/Order Store Key]"
+          },
+          {
+            "id": "mc-8368c61b9c",
+            "name": "Order Date Key",
+            "formula": "[ORDER_FACT View/Order Date Key]"
+          },
+          {
+            "id": "mc-2891c83095",
+            "name": "Promo Key",
+            "formula": "[ORDER_FACT View/Promo Key]"
+          },
+          {
+            "id": "mc-92082b183a",
+            "name": "Order Status",
+            "formula": "[ORDER_FACT View/Order Status]"
+          },
+          {
+            "id": "mc-4980b4c91f",
+            "name": "Quantity Ordered",
+            "formula": "[ORDER_FACT View/Quantity Ordered]"
+          },
+          {
+            "id": "mc-b88b237684",
+            "name": "Quantity Returned",
+            "formula": "[ORDER_FACT View/Quantity Returned]"
+          },
+          {
+            "id": "mc-f87e5f48a2",
+            "name": "Gross Revenue",
+            "formula": "[ORDER_FACT View/Gross Revenue]"
+          },
+          {
+            "id": "mc-1e742b148a",
+            "name": "Net Revenue",
+            "formula": "[ORDER_FACT View/Net Revenue]"
+          },
+          {
+            "id": "mc-86f3da705e",
+            "name": "Gross Profit",
+            "formula": "[ORDER_FACT View/Gross Profit]"
+          },
+          {
+            "id": "mc-f0c6360728",
+            "name": "Days to Ship",
+            "formula": "[ORDER_FACT View/Days to Ship]"
+          },
+          {
+            "id": "mc-e338eb01af",
+            "name": "Is First Order",
+            "formula": "[ORDER_FACT View/Is First Order]"
+          },
+          {
+            "id": "mc-91421309f3",
+            "name": "Region (CUSTOMER_DIM)",
+            "formula": "[ORDER_FACT View/Region (CUSTOMER_DIM)]"
+          },
+          {
+            "id": "mc-2954e64979",
+            "name": "Customer Segment (CUSTOMER_DIM)",
+            "formula": "[ORDER_FACT View/Customer Segment (CUSTOMER_DIM)]"
+          },
+          {
+            "id": "mc-dbf3191215",
+            "name": "Category (PRODUCT_DIM)",
+            "formula": "[ORDER_FACT View/Category (PRODUCT_DIM)]"
+          },
+          {
+            "id": "mc-1d6396ccb8",
+            "name": "Subcategory (PRODUCT_DIM)",
+            "formula": "[ORDER_FACT View/Subcategory (PRODUCT_DIM)]"
+          },
+          {
+            "id": "mc-18402ce80f",
+            "name": "Full Date (DATE_DIM)",
+            "formula": "[ORDER_FACT View/Full Date (DATE_DIM)]"
+          },
+          {
+            "id": "mc-ac69f77158",
+            "name": "Year (DATE_DIM)",
+            "formula": "[ORDER_FACT View/Year (DATE_DIM)]"
+          },
+          {
+            "id": "mc-2d32462b6f",
+            "name": "Quarter (DATE_DIM)",
+            "formula": "[ORDER_FACT View/Quarter (DATE_DIM)]"
+          },
+          {
+            "id": "mc-e740355a36",
+            "name": "Month Number (DATE_DIM)",
+            "formula": "[ORDER_FACT View/Month Number (DATE_DIM)]"
+          },
+          {
+            "id": "mc-9f71e6d910",
+            "name": "Month Name (DATE_DIM)",
+            "formula": "[ORDER_FACT View/Month Name (DATE_DIM)]"
+          },
+          {
+            "id": "mc-3103b37227",
+            "name": "Promo Type (PROMO_DIM)",
+            "formula": "[ORDER_FACT View/Promo Type (PROMO_DIM)]"
+          },
+          {
+            "id": "mc-01ec68bc65",
+            "name": "Channel (PROMO_DIM)",
+            "formula": "[ORDER_FACT View/Channel (PROMO_DIM)]"
+          },
+          {
+            "id": "mc-3103b37227-blank",
+            "formula": "Coalesce([ORDER_FACT View/Promo Type (PROMO_DIM)], \"(Blank)\")",
+            "name": "Promo Type (PROMO_DIM) (Blank-safe)"
+          }
+        ]
+      },
+      {
+        "id": "master-da462b36",
+        "kind": "table",
+        "name": "DA462B",
+        "source": {
+          "dataModelId": "dm-fixture",
+          "elementId": "NetRevenuePYPP",
+          "kind": "data-model"
+        },
+        "columns": [
+          {
+            "id": "mc-a408d6bb4d",
+            "name": "Year",
+            "formula": "[Net Revenue PY/Year]"
+          },
+          {
+            "id": "mc-a2adbc248d",
+            "name": "Net Revenue",
+            "formula": "[Net Revenue PY/Net Revenue]"
+          },
+          {
+            "id": "mc-7178cd0ae8",
+            "name": "Net Revenue (Prior Year)",
+            "formula": "[Net Revenue PY/Net Revenue (Prior Year)]"
+          },
+          {
+            "id": "mc-7a55c6f847",
+            "name": "Net Revenue YoY %",
+            "formula": "[Net Revenue PY/Net Revenue YoY %]"
+          }
+        ]
+      },
+      {
+        "id": "el-er0001a0f2fb",
+        "kind": "text",
+        "body": "# <span style=\"color: #FFFFFF\">Retail Performance & Trends</span>\n<span style=\"color: #94A3B8\">Net revenue, profitability, and order mix — FY2024–2026</span>"
+      },
+      {
+        "id": "el-0000005d91e6",
+        "kind": "kpi-chart",
+        "name": "Net Revenue $",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "value": {
+          "columnId": "el-0000005d91e6-v",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "el-0000005d91e6-v",
+            "formula": "Sum([master-c83b17e6/Net Revenue])",
+            "name": "Net Revenue $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.3s"
+            }
+          }
+        ]
+      },
+      {
+        "id": "el-0000011cf481",
+        "kind": "kpi-chart",
+        "name": "Gross Profit $",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "value": {
+          "columnId": "el-0000011cf481-v",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "el-0000011cf481-v",
+            "formula": "Sum([master-c83b17e6/Gross Profit])",
+            "name": "Gross Profit $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.3s"
+            }
+          }
+        ]
+      },
+      {
+        "id": "el-00000260e4b6",
+        "kind": "kpi-chart",
+        "name": "YoY %",
+        "source": {
+          "elementId": "master-da462b36",
+          "kind": "table"
+        },
+        "value": {
+          "columnId": "el-00000260e4b6-v",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "el-00000260e4b6-v",
+            "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue YoY %], Null))",
+            "name": "YoY %",
+            "format": {
+              "kind": "number",
+              "formatString": ".1%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "el-0000037cf383",
+        "kind": "kpi-chart",
+        "name": "Return Rate",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "value": {
+          "columnId": "el-0000037cf383-v",
+          "color": "#118DFF"
+        },
+        "layout": {
+          "titleOrient": "bottom",
+          "anchor": "center"
+        },
+        "columns": [
+          {
+            "id": "el-0000037cf383-v",
+            "formula": "(Sum([master-c83b17e6/Quantity Returned])) / NullIf((Sum([master-c83b17e6/Quantity Ordered])), 0)",
+            "name": "Return Rate",
+            "format": {
+              "kind": "number",
+              "formatString": ".1%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "el-000001c6d452",
+        "kind": "bar-chart",
+        "name": "Net Revenue $ and Net Revenue PY by Year",
+        "source": {
+          "elementId": "master-da462b36",
+          "kind": "table"
+        },
+        "xAxis": {
+          "columnId": "el-000001c6d452-x"
+        },
+        "yAxis": {
+          "columnIds": [
+            "el-000001c6d452-y0",
+            "el-000001c6d452-y1"
+          ]
+        },
+        "stacking": "none",
+        "dataLabel": {
+          "labels": "shown"
+        },
+        "columns": [
+          {
+            "id": "el-000001c6d452-x",
+            "formula": "[master-da462b36/Year]",
+            "name": "Year"
+          },
+          {
+            "id": "el-000001c6d452-y0",
+            "formula": "[master-da462b36/Net Revenue]",
+            "name": "Net Revenue $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.2s"
+            }
+          },
+          {
+            "id": "el-000001c6d452-y1",
+            "formula": "Sum(If([master-da462b36/Year] = Max([master-da462b36/Year]), [master-da462b36/Net Revenue (Prior Year)], Null))",
+            "name": "Net Revenue PY",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.2s"
+            }
+          }
+        ]
+      },
+      {
+        "id": "el-00000202c08d",
+        "kind": "line-chart",
+        "name": "Net Revenue $ by Month Number",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "xAxis": {
+          "columnId": "el-00000202c08d-x"
+        },
+        "yAxis": {
+          "columnIds": [
+            "el-00000202c08d-y0"
+          ]
+        },
+        "dataLabel": {
+          "labels": "shown"
+        },
+        "legend": {
+          "visibility": "hidden"
+        },
+        "columns": [
+          {
+            "id": "el-00000202c08d-x",
+            "formula": "[master-c83b17e6/Month Number (DATE_DIM)]",
+            "name": "Month Number"
+          },
+          {
+            "id": "el-00000202c08d-y0",
+            "formula": "Sum([master-c83b17e6/Net Revenue])",
+            "name": "Net Revenue $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.2s"
+            }
+          }
+        ],
+        "style": {
+          "backgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "id": "el-0000034f1378",
+        "kind": "donut-chart",
+        "name": "Net Revenue $ by Promo Type",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "color": {
+          "columnId": "el-0000034f1378-c",
+          "sort": {
+            "by": "el-0000034f1378-c",
+            "direction": "ascending"
+          }
+        },
+        "value": {
+          "columnId": "el-0000034f1378-v"
+        },
+        "legend": {
+          "visibility": "shown"
+        },
+        "dataLabel": {
+          "labels": "shown",
+          "labelDisplay": "color-percent",
+          "precision": 1
+        },
+        "columns": [
+          {
+            "id": "el-0000034f1378-c",
+            "formula": "[master-c83b17e6/Promo Type (PROMO_DIM) (Blank-safe)]",
+            "name": "Promo Type"
+          },
+          {
+            "id": "el-0000034f1378-v",
+            "formula": "Sum([master-c83b17e6/Net Revenue])",
+            "name": "Net Revenue $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.2s"
+            }
+          }
+        ],
+        "style": {
+          "backgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "id": "el-00000490f98c",
+        "kind": "bar-chart",
+        "name": "Net Revenue $ by Category",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "xAxis": {
+          "columnId": "el-00000490f98c-x"
+        },
+        "yAxis": {
+          "columnIds": [
+            "el-00000490f98c-y0"
+          ]
+        },
+        "orientation": "horizontal",
+        "stacking": "none",
+        "dataLabel": {
+          "labels": "shown"
+        },
+        "legend": {
+          "visibility": "hidden"
+        },
+        "columns": [
+          {
+            "id": "el-00000490f98c-x",
+            "formula": "[master-c83b17e6/Category (PRODUCT_DIM)]",
+            "name": "Category"
+          },
+          {
+            "id": "el-00000490f98c-y0",
+            "formula": "Sum([master-c83b17e6/Net Revenue])",
+            "name": "Net Revenue $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.2s"
+            }
+          }
+        ]
+      },
+      {
+        "id": "el-00000184a4a7",
+        "kind": "pivot-table",
+        "name": "Region, Net Revenue $, Gross Profit $ +3",
+        "source": {
+          "elementId": "master-c83b17e6",
+          "kind": "table"
+        },
+        "rowsBy": [
+          {
+            "columnId": "el-00000184a4a7-c0",
+            "sort": {
+              "by": "el-00000184a4a7-c0",
+              "direction": "ascending"
+            }
+          }
+        ],
+        "columnsBy": [
+
+        ],
+        "values": [
+          "el-00000184a4a7-c1",
+          "el-00000184a4a7-c2",
+          "el-00000184a4a7-c3",
+          "el-00000184a4a7-c4",
+          "el-00000184a4a7-c5"
+        ],
+        "totals": {
+          "showGrandTotals": "shown",
+          "grandTotalFontWeight": "bold",
+          "totalPosition": "last"
+        },
+        "columns": [
+          {
+            "id": "el-00000184a4a7-c0",
+            "formula": "Coalesce([master-c83b17e6/Region (CUSTOMER_DIM)], \"(Blank)\")",
+            "name": "Region"
+          },
+          {
+            "id": "el-00000184a4a7-c1",
+            "formula": "Sum([master-c83b17e6/Net Revenue])",
+            "name": "Net Revenue $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.0f"
+            }
+          },
+          {
+            "id": "el-00000184a4a7-c2",
+            "formula": "Sum([master-c83b17e6/Gross Profit])",
+            "name": "Gross Profit $",
+            "format": {
+              "kind": "number",
+              "formatString": "$,.0f"
+            }
+          },
+          {
+            "id": "el-00000184a4a7-c3",
+            "formula": "(Sum([master-c83b17e6/Gross Profit])) / NullIf((Sum([master-c83b17e6/Gross Revenue])), 0)",
+            "name": "Profit Margin",
+            "format": {
+              "kind": "number",
+              "formatString": ".1%"
+            }
+          },
+          {
+            "id": "el-00000184a4a7-c4",
+            "formula": "(Sum([master-c83b17e6/Quantity Returned])) / NullIf((Sum([master-c83b17e6/Quantity Ordered])), 0)",
+            "name": "Return Rate",
+            "format": {
+              "kind": "number",
+              "formatString": ".1%"
+            }
+          },
+          {
+            "id": "el-00000184a4a7-c5",
+            "formula": "Avg([master-c83b17e6/Days to Ship])",
+            "name": "Avg Days to Ship",
+            "format": {
+              "kind": "number",
+              "formatString": ",.1f"
+            }
+          }
+        ],
+        "style": {
+          "backgroundColor": "#FFFFFF"
+        },
+        "tableStyle": {
+          "preset": "presentation",
+          "cellSpacing": "medium",
+          "gridLines": "horizontal",
+          "banding": "shown"
+        }
+      },
+      {
+        "id": "band-page-page1-hdr",
+        "kind": "container",
+        "style": {
+          "backgroundColor": "#0F172A",
+          "borderRadius": "round"
+        }
+      }
+    ],
+    "layout": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Page type=\"grid\" gridTemplateColumns=\"repeat(24, 1fr)\" gridTemplateRows=\"auto\" id=\"page-data\">\n  <Element elementId=\"master-c83b17e6\" gridColumn=\"1 / 25\" gridRow=\"1 / 11\"/>\n  <Element elementId=\"master-da462b36\" gridColumn=\"1 / 25\" gridRow=\"11 / 21\"/>\n</Page>\n<Page type=\"grid\" gridTemplateColumns=\"repeat(24, 1fr)\" gridTemplateRows=\"auto\" id=\"page-page1\">\n<Container elementId=\"band-page-page1-hdr\" type=\"grid\" gridColumn=\"1 / 25\" gridRow=\"1 / 4\" gridTemplateColumns=\"repeat(24, 1fr)\" gridTemplateRows=\"auto\">\n  <Element elementId=\"el-er0001a0f2fb\" gridColumn=\"1 / 25\" gridRow=\"1 / 4\"/>\n</Container>\n  <Element elementId=\"el-0000005d91e6\" gridColumn=\"1 / 7\" gridRow=\"4 / 10\"/>\n  <Element elementId=\"el-0000011cf481\" gridColumn=\"7 / 13\" gridRow=\"4 / 10\"/>\n  <Element elementId=\"el-00000260e4b6\" gridColumn=\"13 / 19\" gridRow=\"4 / 10\"/>\n  <Element elementId=\"el-0000037cf383\" gridColumn=\"19 / 25\" gridRow=\"4 / 10\"/>\n  <Element elementId=\"el-000001c6d452\" gridColumn=\"1 / 9\" gridRow=\"10 / 22\"/>\n  <Element elementId=\"el-00000202c08d\" gridColumn=\"9 / 17\" gridRow=\"10 / 22\"/>\n  <Element elementId=\"el-0000034f1378\" gridColumn=\"17 / 25\" gridRow=\"10 / 22\"/>\n  <Element elementId=\"el-00000490f98c\" gridColumn=\"1 / 13\" gridRow=\"22 / 35\"/>\n  <Element elementId=\"el-00000184a4a7\" gridColumn=\"13 / 25\" gridRow=\"22 / 35\"/>\n</Page>\n",
+    "panels": [
+
+    ],
+    "overlays": [
+
+    ],
+    "settings": {
+      "theme": {
+        "name": "Light",
+        "overrides": {
+          "hasCards": "shown",
+          "borderRadius": "round",
+          "elementBorder": {
+            "color": "#E2E8F0",
+            "width": 1
+          },
+          "categoricalScheme": [
+            "#118DFF",
+            "#12239E",
+            "#E66C37",
+            "#6B007B",
+            "#E044A7",
+            "#744EC2",
+            "#D9B300",
+            "#D64550"
+          ],
+          "colors": {
+            "highlight": "#118DFF"
+          },
+          "space": {
+            "unit": "small",
+            "showElementPadding": "hidden"
+          }
+        }
+      }
+    }
+  },
+  "folderId": "00000000-0000-4000-8000-0000000f01d0"
+}

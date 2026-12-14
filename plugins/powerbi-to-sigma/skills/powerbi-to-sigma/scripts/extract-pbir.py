@@ -393,11 +393,11 @@ def _textbox_body(visual):
 
 
 def _visual_title(visual):
-    """The PBI visual's title text (objects.title[].properties.text.expr.Literal.Value).
-    Returns None when the title is hidden/unset so callers can fall back."""
-    titles = visual.get("visualContainerObjects", {}).get("title")
-    if titles is None:
-        titles = visual.get("objects", {}).get("title", [])
+    """The PBI visual's title text: visualContainerObjects.title[].properties.text.expr.Literal.Value.
+    Power BI renders ONLY the container title; `objects.title` is not a property a visual has, so
+    it is ignored (reading it showed text Power BI never displays). Returns None when the title is
+    hidden, unset or auto (no text), so the builder derives PBI's auto title ("<measure> by <field>")."""
+    titles = visual.get("visualContainerObjects", {}).get("title") or []
     for item in titles:
         props = item.get("properties", {})
         # respect an explicit show:false
@@ -901,7 +901,7 @@ def _report_theme(defn):
     """Report base-theme name (themeCollection.baseTheme.name), e.g. 'CY24SU10'.
     Drives lib/pbi_theme.rb's palette selection. None -> builder uses PBI default."""
     try:
-        rep = json.load(open(os.path.join(defn, "report.json")))
+        rep = json.load(open(os.path.join(defn, "report.json"), encoding="utf-8"))
         return ((rep.get("themeCollection", {}) or {}).get("baseTheme", {}) or {}).get("name")
     except Exception:
         return None
@@ -981,7 +981,7 @@ def _hex_list(colors):
 
 def _read_json(path):
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return None
@@ -1229,19 +1229,19 @@ def extract(pbir_dir):
     defn = os.path.join(pbir_dir, "definition")
     if not os.path.isdir(defn):
         sys.exit(f"no definition/ under {pbir_dir} — is this a PBIR folder?")
-    pages_meta = json.load(open(os.path.join(defn, "pages", "pages.json")))
+    pages_meta = json.load(open(os.path.join(defn, "pages", "pages.json"), encoding="utf-8"))
     page_order = pages_meta.get("pageOrder", [])
     out_pages = []
     for pname in page_order:
         pdir = os.path.join(defn, "pages", pname)
-        page = json.load(open(os.path.join(pdir, "page.json")))
+        page = json.load(open(os.path.join(pdir, "page.json"), encoding="utf-8"))
         visuals = []
         vroot = os.path.join(pdir, "visuals")
         for vid in sorted(os.listdir(vroot)) if os.path.isdir(vroot) else []:
             vf = os.path.join(vroot, vid, "visual.json")
             if not os.path.exists(vf):
                 continue
-            v = json.load(open(vf))
+            v = json.load(open(vf, encoding="utf-8"))
             pos = v.get("position", {})
             visual = v.get("visual", {})
             vtype = visual.get("visualType", "unknown")
@@ -1385,7 +1385,7 @@ def extract(pbir_dir):
     _rp = os.path.join(defn, "report.json")
     if os.path.exists(_rp):
         try:
-            report_json = json.load(open(_rp))
+            report_json = json.load(open(_rp, encoding="utf-8"))
         except Exception:
             report_json = {}
     sig = {"source": "pbir", "pbir_dir": pbir_dir,
@@ -1463,7 +1463,7 @@ def _bookmark_files(bdir):
     idx = os.path.join(bdir, "bookmarks.json")
     if os.path.exists(idx):
         try:
-            walk(json.load(open(idx)).get("items"))
+            walk(json.load(open(idx, encoding="utf-8")).get("items"))
         except Exception:
             pass
     ordered = [n for n in dict.fromkeys(order) if n in on_disk]
@@ -1492,7 +1492,7 @@ def _bookmarks(defn, pages):
     result = []
     for path in _bookmark_files(bdir):
         try:
-            b = json.load(open(path))
+            b = json.load(open(path, encoding="utf-8"))
         except Exception:
             continue
         if not isinstance(b, dict):
@@ -1735,7 +1735,7 @@ def main():
         _fetch_pbir(a.workspace, a.report, a.pbir_dir)
     signals = extract(a.pbir_dir)
     out = a.out or os.path.join(a.pbir_dir, "signals.json")
-    json.dump(signals, open(out, "w"), indent=2)
+    json.dump(signals, open(out, "w", encoding="utf-8"), indent=2)
     nvis = sum(len(p["visuals"]) for p in signals["pages"])
     print(f"[extract-pbir] {len(signals['pages'])} page(s), {nvis} visual(s) -> {out}", file=sys.stderr)
     for p in signals["pages"]:

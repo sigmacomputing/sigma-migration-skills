@@ -447,6 +447,79 @@ res = { 'nulled' => (1..12).map { |i| { 'element' => 'E', 'name' => "N#{i}", 're
 lines = PbiDmResolver.report_lines(res)
 check((1..12).all? { |i| lines.any? { |l| l.include?("N#{i}") } }, 'report_lines names all 12 nulled formulas, not the first 8')
 
+puts 'joined-column labels: a relationship-reached View column is exposed as "Col (REL)"'
+# Shape of the converter's "<Fact> View": own columns keep the bare label, every column reached through a
+# relationship carries the relationship name in parentheses, collision or not (live readback of a posted
+# Retail Performance DM: "Full Date (DATE_DIM)", "Region (CUSTOMER_DIM)", but "Order Id").
+def joined_fixture(summary_cols, summary_metrics = nil, extra_rel: false)
+  fact_rels = [{ 'id' => 'r1', 'name' => 'CUSTOMER_DIM', 'targetElementId' => 'cd1' },
+               { 'id' => 'r2', 'name' => 'DATE_DIM', 'targetElementId' => 'dd1' }]
+  fact_rels << { 'id' => 'r3', 'name' => 'SHIP_DATE_DIM', 'targetElementId' => 'dd1' } if extra_rel
+  fact = { 'id' => 'f1', 'kind' => 'table', 'name' => 'ORDER_FACT',
+           'source' => { 'connectionId' => 'c', 'kind' => 'warehouse-table', 'path' => %w[DB SCH ORDER_FACT] },
+           'columns' => [col('f1a', '[ORDER_FACT/Order Id]', 'Order Id'), col('f1b', '[ORDER_FACT/Net Revenue]', 'Net Revenue')],
+           'relationships' => fact_rels }
+  cust = { 'id' => 'cd1', 'kind' => 'table', 'name' => 'CUSTOMER_DIM',
+           'source' => { 'connectionId' => 'c', 'kind' => 'warehouse-table', 'path' => %w[DB SCH CUSTOMER_DIM] },
+           'columns' => [col('cd1a', '[CUSTOMER_DIM/Region]', 'Region')] }
+  date = { 'id' => 'dd1', 'kind' => 'table', 'name' => 'DATE_DIM',
+           'source' => { 'connectionId' => 'c', 'kind' => 'warehouse-table', 'path' => %w[DB SCH DATE_DIM] },
+           'columns' => [col('dd1a', '[DATE_DIM/Full Date]', 'Full Date'), col('dd1b', '[DATE_DIM/Year]', 'Year')] }
+  vcols = [col('v1', '[ORDER_FACT/Order Id]'), col('v2', '[ORDER_FACT/Net Revenue]'),
+           col('v3', '[ORDER_FACT/CUSTOMER_DIM/Region]'), col('v4', '[ORDER_FACT/DATE_DIM/Full Date]'),
+           col('v5', '[ORDER_FACT/DATE_DIM/Year]')]
+  vcols << col('v6', '[ORDER_FACT/SHIP_DATE_DIM/Full Date]') if extra_rel
+  view = view_el('v0', 'ORDER_FACT View', 'f1', vcols)
+  summary = view_el('s0', 'Net Revenue PY', 'v0', summary_cols)
+  summary['metrics'] = summary_metrics if summary_metrics
+  dm(fact, cust, date, view, summary)
+end
+
+d = joined_fixture([col('s1', 'DateTrunc("year", [ORDER_FACT View/Full Date (DATE_DIM)])', 'Year'),
+                    col('s2', '[ORDER_FACT View/Region (CUSTOMER_DIM)]', 'Region'),
+                    col('s3', '[ORDER_FACT View/Order Id]', 'Order Id')],
+                   [{ 'id' => 's4', 'name' => 'Net Revenue', 'formula' => 'Sum([ORDER_FACT View/Net Revenue])' }])
+res = PbiDmResolver.resolve!(d)
+check(f(d, 'Net Revenue PY', 'Year') == 'DateTrunc("year", [ORDER_FACT View/Full Date (DATE_DIM)])',
+      "a ref to the Sigma label 'Full Date (DATE_DIM)' is kept, not nulled (got #{f(d, 'Net Revenue PY', 'Year').inspect})")
+check(f(d, 'Net Revenue PY', 'Region') == '[ORDER_FACT View/Region (CUSTOMER_DIM)]', 'every relationship-reached column carries its relationship, whatever the table')
+check(f(d, 'Net Revenue PY', 'Order Id') == '[ORDER_FACT View/Order Id]' && f(d, 'Net Revenue PY', 'Net Revenue') == 'Sum([ORDER_FACT View/Net Revenue])',
+      'the fact\'s own columns keep their bare label (no suffix)')
+check(res['nulled'].empty? && res['rewrites'].empty? && res['unverified'].empty?, "nothing nulled or rewritten (nulled=#{res['nulled'].map { |n| n['unresolved_refs'] }})")
+
+d = joined_fixture([col('s1', 'DateTrunc("year", [ORDER_FACT View/Full Date])', 'Year'),
+                    col('s2', '[ORDER_FACT View/Region]', 'Region')])
+res = PbiDmResolver.resolve!(d)
+check(f(d, 'Net Revenue PY', 'Year') == 'DateTrunc("year", [ORDER_FACT View/Full Date (DATE_DIM)])' &&
+      f(d, 'Net Revenue PY', 'Region') == '[ORDER_FACT View/Region (CUSTOMER_DIM)]',
+      'a bare ref to a column Sigma only exposes with its relationship suffix is rewritten to the exposed label')
+check(res['rewrites'].length == 2 && res['nulled'].empty?, 'those rewrites are itemised and nothing is nulled')
+
+d = joined_fixture([col('s1', '[ORDER_FACT View/Full Date (DATE_DIM)]', 'Order Day'),
+                    col('s2', '[ORDER_FACT View/Full Date (SHIP_DATE_DIM)]', 'Ship Day'),
+                    col('s3', '[ORDER_FACT View/Full Date]', 'Which Day')], nil, extra_rel: true)
+res = PbiDmResolver.resolve!(d)
+check(f(d, 'Net Revenue PY', 'Order Day') == '[ORDER_FACT View/Full Date (DATE_DIM)]' &&
+      f(d, 'Net Revenue PY', 'Ship Day') == '[ORDER_FACT View/Full Date (SHIP_DATE_DIM)]',
+      'role-playing dimension: each relationship\'s label resolves')
+check(f(d, 'Net Revenue PY', 'Which Day') == '[ORDER_FACT View/Full Date]' && res['ambiguous'].any? { |a| a['ref'] == 'ORDER_FACT View/Full Date' },
+      'a bare ref that two relationships both expose is ambiguous: reported, never guessed')
+
+# D7 reads the same label: a typed integer key reached through a relationship is "Date Key (DATE_DIM)" in the
+# View, and the model-typed key set holds the bare column name "Date Key".
+d = joined_fixture([col('s1', 'DateTrunc("year", [ORDER_FACT View/Year (DATE_DIM)])', 'Y')])
+by(d, 'DATE_DIM')['columns'] << col('dd1c', '[DATE_DIM/Date Key]', 'Date Key')
+by(d, 'ORDER_FACT View')['columns'] << col('v7', '[ORDER_FACT/DATE_DIM/Date Key]')
+by(d, 'Net Revenue PY')['columns'] << col('s9', 'DateTrunc("month", [ORDER_FACT View/Date Key (DATE_DIM)])', 'Mo')
+res = PbiDmResolver.resolve!(d, date_key_columns: Set.new(['datekey']))
+check(f(d, 'Net Revenue PY', 'Mo').start_with?('DateTrunc("month", MakeDate(') && res['nulled'].empty?,
+      "a model-typed integer key reached through a relationship ('Date Key (DATE_DIM)') is still converted with MakeDate (got #{f(d, 'Net Revenue PY', 'Mo').inspect})")
+check(f(d, 'Net Revenue PY', 'Y') == 'DateTrunc("year", [ORDER_FACT View/Year (DATE_DIM)])', 'a non-key joined column is left alone')
+
+d = joined_fixture([col('s1', '[ORDER_FACT View/Region (NOPE_DIM)]', 'X')])
+PbiDmResolver.resolve!(d)
+check(f(d, 'Net Revenue PY', 'X') == 'Null', 'a suffix naming a relationship the View does not have is still unresolved')
+
 puts
 if FAILS.empty?
   puts 'ALL PASS'

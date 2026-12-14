@@ -43,10 +43,27 @@ ref:colors-textNeutral}}`, `layout.titleOrient: bottom`, and `layout.anchor`
 ### 3. Pivot grand totals
 PBI matrices/tableEx show a **Grand Total** row by default. A grouped Sigma `table`
 **cannot** render one, but a `pivot-table` can — so when `rec['show_totals']` is set,
-a single/multi-dimension grouped table is **re-expressed as a pivot-table**
-(`rowsBy`=dims, `values`=measures) with `totals: {showGrandTotals: shown,
-grandTotalFontWeight: bold, totalPosition: last}`. Ratio measures (`Sum/Sum`) total
-correctly because the pivot recomputes them at the total level (not a naive average).
+the grouped table is **re-expressed as a pivot-table** (`rowsBy`=dims, `values`=measures)
+with `totals: {showGrandTotals: shown, grandTotalFontWeight: bold, totalPosition: last}`.
+Ratio measures (`Sum/Sum`) total correctly because the pivot recomputes them at the total
+level (not a naive average).
+
+A **tableEx** is a flat table in the source, and a pivot with several row levels *nests*
+them (with subtotals), which a flat table does not. So a tableEx becomes a pivot only when
+it has **one** grouping dimension (a one-level pivot reads like the flat grouped table plus
+its Total row). A multi-dimension tableEx stays a flat grouped `table`; its missing Total row
+is recorded in `coverage.json` (`approximated`, not recoverable) instead of being dropped
+silently. A matrix/pivotTable always stays a pivot. (The earlier large-report rework had dropped the
+Total row of every tableEx; the corpus case `powerbi/report-pbir-retail-performance` pins the one-dimension case.)
+
+### 3a. Visual titles
+Power BI renders a visual's title from `visualContainerObjects.title` (classic layouts:
+`singleVisual.vcObjects.title`), or, for a chart with no explicit title, its **auto title**:
+"<measures> by <fields>" ("Net Revenue $ and Net Revenue PY by Year"). `objects.title` is not a
+property a visual has and is never read. The builder names an untitled chart with the same
+grammar (`derived_title`); a visual whose title is switched off in the source (`show: false`)
+is named the same way (Sigma elements need a name; `polish-layout.rb --hide-titles` hides a
+derived table title).
 
 ### 3b. Donut/pie label style (percent-of-total)
 PBI's pie/donut detail-label style (`objects.labels.labelStyle`, e.g. "Category,

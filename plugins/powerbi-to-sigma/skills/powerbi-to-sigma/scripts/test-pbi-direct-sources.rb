@@ -127,7 +127,12 @@ Dir.mktmpdir do |tmp|
   axis_ids = tel.flat_map { |e| [e.dig('xAxis', 'columnId'), *e.dig('yAxis', 'columnIds').to_a, *Array(e['groupings']).flat_map { |g| g['groupBy'].to_a + g['calculations'].to_a }, e.dig('value', 'columnId')] }.compact
   check(region['filters'].none? { |f| axis_ids.include?(f['columnId']) }, 'and that column sits on no axis, grouping or value', fails)
   tbl = els(doc).find { |e| e['id'] == 'el-ybrand7aad79' }
-  check(col_of(tbl, region['filters'].find { |f| f.dig('source', 'elementId') == tbl['id'] }['columnId'])['hidden'] == true, 'a flat table hides it', fails)
+  tbl_fid = region['filters'].find { |f| f.dig('source', 'elementId') == tbl['id'] }['columnId']
+  # The Brand tableEx has ONE grouping dimension and totals on: a one-level pivot, so PBI's Total row survives. A
+  # pivot only shows its shelf columns; the filter column is a plain column on no shelf, so nothing shows it.
+  check(tbl['kind'] == 'pivot-table' && col_of(tbl, tbl_fid) &&
+        ((tbl['rowsBy'] || []).map { |r| r['columnId'] } + (tbl['columnsBy'] || []).map { |r| r['columnId'] } + (tbl['values'] || [])).none? { |i| i == tbl_fid },
+        'a one-dimension tableEx is a pivot and its filter column sits on no shelf', fails)
   first = region['filters'][0]
   check(region['source'] == { 'kind' => 'source', 'source' => { 'kind' => 'table', 'elementId' => first.dig('source', 'elementId') }, 'columnId' => first['columnId'] },
         "the value list is the first target's own column (P3 form): #{region['source'].inspect}", fails)
@@ -160,6 +165,24 @@ Dir.mktmpdir do |tmp|
   check(ctl['filters'] == [{ 'source' => { 'kind' => 'table', 'elementId' => 'ch1' }, 'columnId' => 'ch1-sl-mf-reg' }], "and its filter targets the chart's own column: #{ctl['filters'].inspect}", fails)
   check(ch['source'] == { 'kind' => 'data-model', 'dataModelId' => 'dm1', 'elementId' => 'e-f' } && ch['columns'][0]['formula'] == '[Fact/Cat]', 'the chart reads the element and its master ref resolves', fails)
   check(de.empty? && res['data_elements_left'] == [], 'both masters are inlined: nothing is left for a Data page', fails)
+
+  puts "\ntest_flat_table_hides_filter_column"
+  # a flat table lists every non-hidden column, so the column added only to carry the slicer filter is hidden
+  ftbl = { 'id' => 'tb1', 'kind' => 'table', 'name' => 'T', 'source' => { 'kind' => 'table', 'elementId' => 'm-f' },
+           'columns' => [{ 'id' => 'a', 'formula' => '[m-f/Cat]', 'name' => 'Cat' }] }
+  fctl = { 'id' => 'c2', 'kind' => 'control', 'controlId' => 'R2', 'controlType' => 'list', 'mode' => 'include', 'selectionMode' => 'multiple',
+           'values' => ['West'], 'source' => { 'kind' => 'source', 'source' => { 'kind' => 'table', 'elementId' => 'm-d' }, 'columnId' => 'mc-r' },
+           'filters' => [{ 'source' => { 'kind' => 'table', 'elementId' => 'm-d' }, 'columnId' => 'mc-r' },
+                         { 'source' => { 'kind' => 'table', 'elementId' => 'm-f' }, 'columnId' => 'mf-reg' }] }
+  fmasters = Hash[[['Fact', { 'id' => 'm-f', 'direct' => true, 'element_name' => 'Fact', 'element_id' => 'e-f' }],
+                   ['Dim', { 'id' => 'm-d', 'direct' => true, 'element_name' => 'Dim', 'element_id' => 'e-d' }]]]
+  fde = [{ 'id' => 'm-f', 'kind' => 'table', 'name' => 'F', 'source' => { 'dataModelId' => 'dm1', 'elementId' => 'e-f', 'kind' => 'data-model' },
+           'columns' => [{ 'id' => 'mf-cat', 'name' => 'Cat', 'formula' => '[Fact/Cat]' }, { 'id' => 'mf-reg', 'name' => 'Region', 'formula' => '[Fact/Dim/Region]' }] },
+         { 'id' => 'm-d', 'kind' => 'table', 'name' => 'D', 'source' => { 'dataModelId' => 'dm1', 'elementId' => 'e-d', 'kind' => 'data-model' },
+           'columns' => [{ 'id' => 'mc-r', 'name' => 'Region', 'formula' => '[Dim/Region]' }] }]
+  PbiDirectSources.inline!([{ 'id' => 'p', 'name' => 'P', 'elements' => [ftbl, fctl] }], fde, fmasters, 'dm1')
+  added = ftbl['columns'].find { |c| c['id'] == 'tb1-sl-mf-reg' }
+  check(added && added['hidden'] == true, "a flat table hides the filter column it was given: #{added.inspect}", fails)
 
   puts "\ntest_boolean_slicer_targets_text_filter_column"
   loy = controls(doc).find { |c| c['controlId'] == 'LoyaltyMemberFilter' }

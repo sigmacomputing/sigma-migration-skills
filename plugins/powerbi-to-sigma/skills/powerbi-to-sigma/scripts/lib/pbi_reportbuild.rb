@@ -31,6 +31,7 @@ module PbiReportBuild
   FRIENDLY_KEEP = %w[
     ID ZIP GL CP YTD MTD QTD WTD KPI US UK EU APAC EMEA SKU URL API UUID
     SSN DOB FTE PII GMV ARR MRR ROI YOY MOM QOQ AOV LTV CAC NPS
+    PY LY SPLY TTM LTM YTG
   ].freeze
 
   # The console lines for a slicer whose column some masters in its relationship scope do not carry (`unwired`).

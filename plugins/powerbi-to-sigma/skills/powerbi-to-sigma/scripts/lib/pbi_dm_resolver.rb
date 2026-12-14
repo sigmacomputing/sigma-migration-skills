@@ -408,6 +408,8 @@ module PbiDmResolver
 
   def key_column?(inner, date_keys)
     col = inner.start_with?("#{CUSTOM_SQL}/") ? inner[(CUSTOM_SQL.length + 1)..-1] : inner.split('/').last.to_s
+    # a relationship-reached column is exposed as "Col (Rel)" (derived_name); the typed key set holds "Col"
+    col = col.sub(/\s+\([^()]*\)\s*\z/, '') unless inner.start_with?("#{CUSTOM_SQL}/")
     return date_keys.include?(nk(col)) if date_keys
 
     col =~ DATE_KEY_NAME ? true : false
@@ -585,6 +587,13 @@ module PbiDmResolver
       h
     end
 
+    # The label Sigma exposes for a column. An explicit name wins. Otherwise Sigma labels a
+    # pass-through column by its leaf, EXCEPT one reached through a relationship
+    # ([Fact/Rel/Col], what the converter emits on a "<Fact> View"): it is exposed as
+    # "Col (Rel)" -- the relationship name in parentheses, collision or not (live readback of a
+    # posted View: "Full Date (DATE_DIM)", "Region (CUSTOMER_DIM)", but "Order Id"). Indexing it
+    # under the bare leaf nulled every valid ref to the labelled column. Only this single-hop form
+    # is live-verified (the converter emits no longer chain); a longer chain takes its LAST relationship.
     def derived_name(c)
       return c['name'] if c['name'].is_a?(String) && !c['name'].empty?
 
@@ -594,7 +603,21 @@ module PbiDmResolver
       inner = m[1]
       return inner[(CUSTOM_SQL.length + 1)..-1] if inner.start_with?("#{CUSTOM_SQL}/")
 
-      inner.split('/').last
+      segs = inner.split('/')
+      segs.size >= 3 ? "#{segs.last} (#{segs[-2]})" : segs.last
+    end
+
+    # [bare leaf, exposed label] for an unnamed relationship-reached column, else nil. The bare
+    # leaf is an ALIAS only: Sigma has no such column, so a ref to it is rewritten to the label
+    # when exactly one relationship exposes that leaf and reported ambiguous when several do.
+    def joined_alias(c)
+      return nil if c['name'].is_a?(String) && !c['name'].empty?
+
+      m = c['formula'].to_s.match(/\A\s*\[([^\[\]]+)\]\s*\z/)
+      return nil unless m && !m[1].start_with?("#{CUSTOM_SQL}/")
+
+      segs = m[1].split('/')
+      segs.size >= 3 ? [segs.last, derived_name(c)] : nil
     end
 
     def sql_element?(e)
@@ -607,9 +630,11 @@ module PbiDmResolver
         cols = []
         sqlx = []
         alias_names = []
+        joined = []
         (e['columns'] || []).each do |c|
           n = derived_name(c)
           cols << n if n
+          (j = joined_alias(c)) && joined << j
           m = c['formula'].to_s.match(%r{\A\s*\[#{Regexp.escape(CUSTOM_SQL)}/(.+)\]\s*\z})
           next unless m
 
@@ -624,6 +649,12 @@ module PbiDmResolver
           list << exposed unless list.include?(exposed)
         end
         bare = names_map(cols + mets + (sql_element?(e) ? Array(@sql_names[e['name']]) + sqlx : []))
+        joined.each do |leaf, label|
+          [col_map, bare].each do |map|
+            list = (map[PbiDmResolver.nk(leaf)] ||= [])
+            list << label unless list.include?(label)
+          end
+        end
         { cols: col_map, bare: bare, sqlx: names_map(sqlx) }
       end
     end

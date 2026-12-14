@@ -46,6 +46,21 @@ code, summary, = run_case(expected: [['East', 10]], actual: [['East', 10]])
 check(code.zero? && summary['status'] == 'PASS' && summary['charts_pass'] == 1,
       '1/1 strict match is the only PASS path', fails)
 
+puts 'KPI rows from the shared actuals collector are value-only'
+# The shared collector (collect-parity-actuals.rb) writes a KPI's Sigma value as [v]; this adapter's expected side
+# is ["", v] (dim_col null -> an empty dimension cell). Rows differing only by that leading "" are the same row.
+code, summary, = run_case(expected: [['', 7]], actual: [[7]])
+check(code.zero? && summary['status'] == 'PASS' && summary['charts_pass'] == 1,
+      'a one-cell KPI actual [v] matches the expected ["", v]', fails)
+code, summary, = run_case(expected: [['', 7, 8]], actual: [[7, 8]])
+check(code.zero? && summary['status'] == 'PASS', 'a multi-value KPI row is aligned the same way', fails)
+code, summary, = run_case(expected: [['', 7]], actual: [['', 7]])
+check(code.zero? && summary['status'] == 'PASS', 'the ["", v] shape still matches', fails)
+code, summary, = run_case(expected: [['', 7]], actual: [[8]])
+check(!code.zero? && summary['status'] != 'PASS', 'a KPI whose value really differs still DIVERGES after the alignment', fails)
+code, summary, = run_case(expected: [['East', 10]], actual: [[10]])
+check(!code.zero? && summary['status'] != 'PASS', 'a dimension row missing its dimension cell is NOT padded (still DIVERGES)', fails)
+
 puts 'Power BI blank member'
 code, summary, = run_case(expected: [[nil, 10]], actual: [['(Blank)', 10]])
 check(code.zero? && summary['status'] == 'PASS' && summary['charts_pass'] == 1,

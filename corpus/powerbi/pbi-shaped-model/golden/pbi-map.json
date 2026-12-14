@@ -575,7 +575,7 @@
     {
       "pbi": "Shipping: Channel: ship date vs order date",
       "sigma": {
-        "kind": "table",
+        "kind": "pivot-table",
         "name": "Channel: ship date vs order date",
         "id": "el-hannel9e4093"
       },
@@ -583,7 +583,7 @@
         "Sales",
         "Shipping"
       ],
-      "reason": "built as table on page 'Shipping', reading 'Sales'"
+      "reason": "built as pivot-table on page 'Shipping', reading 'Sales'"
     },
     {
       "pbi": "Slicers: Sales Amount",
@@ -627,7 +627,7 @@
     {
       "pbi": "Slicers: Brand: sales and units",
       "sigma": {
-        "kind": "table",
+        "kind": "pivot-table",
         "name": "Brand: sales and units",
         "id": "el-ybrand7aad79"
       },
@@ -635,7 +635,7 @@
         "Sales",
         "Slicers"
       ],
-      "reason": "built as table on page 'Slicers', reading 'Sales'"
+      "reason": "built as pivot-table on page 'Slicers', reading 'Sales'"
     },
     {
       "pbi": "Trends: Sales Amount",
@@ -773,7 +773,7 @@
         "Sales by quarter (quarter reset)",
         "Trends"
       ],
-      "reason": "built as table on page 'Trends', reading 'Sales by quarter (quarter reset)'; degraded: field(s) Sales.Sales YoY % not reachable on master 'Sales by quarter (quarter reset)' — dropped; dropped: field(s) Sales YoY % could not be resolved to a master column — dropped (would have shipped as a type=error column)"
+      "reason": "built as table on page 'Trends', reading 'Sales by quarter (quarter reset)'; degraded: field(s) Sales.Sales YoY % not reachable on master 'Sales by quarter (quarter reset)' — dropped; approximated: Power BI shows a Total row under this 3-dimension table; the Sigma table is flat and grouped, which has no total row (a pivot would nest the dimensions instead of listing them flat); dropped: field(s) Sales YoY % could not be resolved to a master column — dropped (would have shipped as a type=error column)"
     },
     {
       "pbi": "Rolling: Sales R28",
@@ -825,7 +825,7 @@
         "Sales",
         "Rolling"
       ],
-      "reason": "built as table on page 'Rolling', reading 'Sales'; degraded: field(s) Sales.Sales R28 not reachable on master 'Sales' — dropped; dropped: field(s) Sales R28 could not be resolved to a master column — dropped (would have shipped as a type=error column)"
+      "reason": "built as table on page 'Rolling', reading 'Sales'; degraded: field(s) Sales.Sales R28 not reachable on master 'Sales' — dropped; approximated: Power BI shows a Total row under this 2-dimension table; the Sigma table is flat and grouped, which has no total row (a pivot would nest the dimensions instead of listing them flat); dropped: field(s) Sales R28 could not be resolved to a master column — dropped (would have shipped as a type=error column)"
     },
     {
       "pbi": "Rolling: Sales R28 by Customer Region",

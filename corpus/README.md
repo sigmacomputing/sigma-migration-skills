@@ -33,7 +33,7 @@ corpus/
 | tableau/objectmodel-noodle | synthetic field-twin .twbs (2020.2+ relationship graph: adverse endpoint orientation + entitlement table + keyless edges) | 2 DM goldens (fact election, orientation, controlId dedupe, rls-entitlement-table security) + gap-scan ✅/❌ checks.sh |
 | powerbi/model-fixtures | 8 TMSL .bim (plugin fixtures) | DM for fixture_01 |
 | powerbi/report-classic-employee-dashboard | legacy single report.json | artifact-pin only |
-| powerbi/report-pbir-retail-performance | exploded PBIR + bookmarks | artifact-pin only |
+| powerbi/report-pbir-retail-performance | exploded PBIR (title + subtitle header textbox, `objects.title` decoys) + TMSL model + converter output + master-map | resolved DM + workbook spec pins, checks.sh: resolver label model, tableEx Total row, one page title, PBI auto chart titles |
 | powerbi/page-facts-multipage | synthetic 3-page report (two facts, a USERELATIONSHIP bridge) + SQLite seed | page-fact SQL, integrated DM + master-map, gated workbook pins + SQLite page-fact/oracle/slicer checks.sh |
 | qlik/exec-overview-smoke | Engine/REST tables + master measures | DM (11 elements, Set Analysis) |
 | thoughtspot/retail-analytics | model + liveboard TML | DM (7 elements, formulas) |

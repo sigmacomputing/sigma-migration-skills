@@ -40,12 +40,12 @@ def default_catalog_dir(script_file):
 class Catalog:
     def __init__(self, catalog_dir):
         self.dir = catalog_dir
-        with open(os.path.join(catalog_dir, "viz-kind.json")) as f:
+        with open(os.path.join(catalog_dir, "viz-kind.json"), encoding="utf-8") as f:
             self.rows = json.load(f).get("rows") or []
         cvp = os.path.join(catalog_dir, "custom-visual.json")
         self.env = {}
         if os.path.exists(cvp):
-            with open(cvp) as f:
+            with open(cvp, encoding="utf-8") as f:
                 self.env = json.load(f)
         self.custom_rows = self.env.get("rows") or []
         self._by_type = {}

@@ -25,6 +25,11 @@ ok('leaves "Sales by Region" untouched',                       F.call('Sales by 
 ok('non-string passes through (nil)',                          F.call(nil).nil?)
 ok('empty string passes through',                              F.call('') == '')
 ok('all-caps single token "REGION" -> "Region"',               F.call('REGION') == 'Region')
+ok('prior-period acronyms stay upper: "Net Revenue PY" is a real measure name, not a raw token',
+   F.call('Net Revenue $ and Net Revenue PY by Year') == 'Net Revenue $ and Net Revenue PY by Year' &&
+   F.call('Sales LY by Region') == 'Sales LY by Region' && F.call('Net Revenue YTD') == 'Net Revenue YTD' &&
+   F.call('Margin TTM') == 'Margin TTM')
+ok('a raw snake_case token still capitalizes next to a kept acronym', F.call('SALES_PY') == 'Sales PY')
 
 # ---- page_base_master: the ONE master resolving the most page fields --------
 # masters_for maps a queryRef to the masters it can resolve on (primary + alts).

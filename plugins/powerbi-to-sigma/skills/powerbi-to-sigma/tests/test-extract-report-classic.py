@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "scripts", "extract-report-classic.py")
 
 
-def _cfg(name, visual_type, projections=None, title=None, text=None, active=None):
+def _cfg(name, visual_type, projections=None, title=None, text=None, active=None, stray_title=None):
     sv = {"visualType": visual_type}
     if projections:
         sv["projections"] = {role: [{"queryRef": q} for q in qs]
@@ -28,8 +28,12 @@ def _cfg(name, visual_type, projections=None, title=None, text=None, active=None
         sv["activeProjections"] = {role: [{"queryRef": q} for q in qs]
                                    for role, qs in active.items()}
     objects = {}
+    # A classic visual's title lives in singleVisual.vcObjects (visual CONTAINER objects). `objects.title`
+    # is not rendered by Power BI; `stray_title` plants one to prove the extractor ignores it.
     if title:
-        objects["title"] = [{"properties": {"text": {"expr": {"Literal": {"Value": f"'{title}'"}}}}}]
+        sv["vcObjects"] = {"title": [{"properties": {"text": {"expr": {"Literal": {"Value": f"'{title}'"}}}}}]}
+    if stray_title:
+        objects["title"] = [{"properties": {"text": {"expr": {"Literal": {"Value": f"'{stray_title}'"}}}}}]
     if text is not None:
         objects["general"] = [{"properties": {"paragraphs": [{"textRuns": [{"value": text}]}]}}]
     if objects:
@@ -51,7 +55,7 @@ LAYOUT = {
                  "config": _cfg("v_bar", "clusteredColumnChart",
                                 {"Category": ["DATE_DIM.Year", "DATE_DIM.Month"],
                                  "Y": ["SALES_FACT.Total Sales"]},
-                                active={"Category": ["DATE_DIM.Month"]})},
+                                active={"Category": ["DATE_DIM.Month"]}, stray_title="Stray Objects Title")},
                 {"x": 620, "y": 120, "width": 300, "height": 100, "z": 2,
                  "config": _cfg("v_txt", "textbox", text="Regional sales summary")},
             ],
@@ -95,6 +99,8 @@ def _assert_signals(sig, mode):
         "active": "DATE_DIM.Month",
     }, f"[{mode}] drill={bar.get('drill')}"
     assert bar["stacking"] == "none", f"[{mode}] stacking={bar['stacking']}"
+    assert kinds["card"]["title"] == "Total Sales", f"[{mode}] vcObjects.title -> {kinds['card']['title']!r}"
+    assert bar["title"] is None, f"[{mode}] objects.title is not a rendered title: {bar['title']!r}"
     assert kinds["textbox"]["sigma_kind"] == "text", f"[{mode}] textbox->{kinds['textbox']['sigma_kind']}"
     line = p2["visuals"][0]
     assert line["visual_type"] == "lineChart" and line["sigma_kind"] == "line", f"[{mode}] line"

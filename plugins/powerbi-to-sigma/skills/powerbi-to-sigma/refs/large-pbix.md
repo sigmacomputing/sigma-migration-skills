@@ -51,7 +51,7 @@ Rerun with the same `--out` after fixing anything: Phase 0/1 extraction is cache
 - **NativeQuery fold**: Power Query steps after native SQL fold into the SQL, and M parameters qualify 2-part names. SQL output names containing `/` are aliased (`slashAliases`).
 - **`lib/pbi_dm_resolver.rb`** (writes `dm-resolver.json`) runs after the restore and before validation. It:
   - remaps stale converter prefixes;
-  - rewrites refs to the exact target name, matching case-, space- and punctuation-insensitively and following relationship paths;
+  - rewrites refs to the exact target name, matching case-, space- and punctuation-insensitively and following relationship paths. A column reached through a relationship (`[Fact/Rel/Col]` on a `<Fact> View`) is exposed by Sigma as **`Col (Rel)`**, collision or not (`Full Date (DATE_DIM)`, but the fact's own `Order Id`), so that label is what resolves; a bare `Col` is rewritten to it when one relationship exposes it and reported ambiguous when several do;
   - translates leaked DAX: comments, `DIVIDE`, `LASTDATE`, `IN {…}`, `AND()`/`OR()`, `<> null`, and so on;
   - turns `DateTrunc` over `YYYYMMDD` integer keys into `MakeDate(...)`;
   - de-duplicates element ids;
@@ -223,7 +223,7 @@ Verified live behaviours:
 
 ## Visual fidelity (screenshot-compared reports)
 
-- Signals now carry PBI display names (`display_names`), slicer header titles (`header_title`) and ABSOLUTE visual boxes (group-relative PBIR offsets are summed up the `parentGroupName` chain; raw values stay in `x_rel`/`y_rel`). A visual fully covered (>= 95%) by one higher-z visible visual is held back like a hidden one ("occluded by <visual> on the default view", same bookmark exception). Hidden slicers that still filter sit in a bottom band, "Filters hidden in the source report". `tableEx` stays a flat table, number formats come from TMSL `formatString`, and `--model` alone now drives sort-by-column.
+- Signals now carry PBI display names (`display_names`), slicer header titles (`header_title`) and ABSOLUTE visual boxes (group-relative PBIR offsets are summed up the `parentGroupName` chain; raw values stay in `x_rel`/`y_rel`). A visual fully covered (>= 95%) by one higher-z visible visual is held back like a hidden one ("occluded by <visual> on the default view", same bookmark exception). Hidden slicers that still filter sit in a bottom band, "Filters hidden in the source report". `tableEx` stays a flat table (a one-dimension grouped one with totals on is a one-level pivot, so PBI's Total row survives; see `refs/style-fidelity.md` §3), number formats come from TMSL `formatString`, and `--model` alone now drives sort-by-column.
 - `scripts/crop-source-visuals.py --signals S --page P --screenshot PNG --out-dir DIR [--offset X,Y --scale S]` writes one PNG per visible visual plus `crops.json` (read these for gate-13 anchors and per-visual compare).
 - `scripts/layout-geometry-check.rb --signals S --spec WB.json` reports per-visual IoU of the Sigma grid box against the source box and flags inverted left/right or above/below order (informational, exit 0).
 - Pick the layout mode with that check. `--layout clean` reflows visuals into uniform bands, which typically scores a low IoU and inverts the source's reading order. `--layout pbi` (canvas-proportional, group offsets resolved) keeps the arrangement, and `polish-layout.rb` then tidies it. Use `pbi` plus polish when the result will be compared with the source pages.

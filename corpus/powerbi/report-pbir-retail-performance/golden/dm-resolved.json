@@ -1,0 +1,655 @@
+{
+  "name": "Power BI Import",
+  "schemaVersion": 1,
+  "pages": [
+    {
+      "id": "AAAAAAAABO",
+      "name": "Page 1",
+      "elements": [
+        {
+          "id": "AAAAAAAAAB",
+          "kind": "table",
+          "name": "ORDER_FACT",
+          "source": {
+            "connectionId": "00000000-0000-4000-8000-00000000c0de",
+            "kind": "warehouse-table",
+            "path": [
+              "DEMO_DB",
+              "DEMO",
+              "ORDER_FACT"
+            ]
+          },
+          "columns": [
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAC/ORDER_ID",
+              "formula": "[ORDER_FACT/Order Id]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAD/CUSTOMER_KEY",
+              "formula": "[ORDER_FACT/Customer Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAE/PRODUCT_KEY",
+              "formula": "[ORDER_FACT/Product Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAF/ORDER_STORE_KEY",
+              "formula": "[ORDER_FACT/Order Store Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAG/ORDER_DATE_KEY",
+              "formula": "[ORDER_FACT/Order Date Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAH/PROMO_KEY",
+              "formula": "[ORDER_FACT/Promo Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAI/ORDER_STATUS",
+              "formula": "[ORDER_FACT/Order Status]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAJ/QUANTITY_ORDERED",
+              "formula": "[ORDER_FACT/Quantity Ordered]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAK/QUANTITY_RETURNED",
+              "formula": "[ORDER_FACT/Quantity Returned]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAL/GROSS_REVENUE",
+              "formula": "[ORDER_FACT/Gross Revenue]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAM/NET_REVENUE",
+              "formula": "[ORDER_FACT/Net Revenue]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAN/GROSS_PROFIT",
+              "formula": "[ORDER_FACT/Gross Profit]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAO/DAYS_TO_SHIP",
+              "formula": "[ORDER_FACT/Days to Ship]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAP/IS_FIRST_ORDER",
+              "formula": "[ORDER_FACT/Is First Order]"
+            }
+          ],
+          "order": [
+            "inode-AAAAAAAAAAAAAAAAAAAAAC/ORDER_ID",
+            "inode-AAAAAAAAAAAAAAAAAAAAAD/CUSTOMER_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAE/PRODUCT_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAF/ORDER_STORE_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAG/ORDER_DATE_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAH/PROMO_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAI/ORDER_STATUS",
+            "inode-AAAAAAAAAAAAAAAAAAAAAJ/QUANTITY_ORDERED",
+            "inode-AAAAAAAAAAAAAAAAAAAAAK/QUANTITY_RETURNED",
+            "inode-AAAAAAAAAAAAAAAAAAAAAL/GROSS_REVENUE",
+            "inode-AAAAAAAAAAAAAAAAAAAAAM/NET_REVENUE",
+            "inode-AAAAAAAAAAAAAAAAAAAAAN/GROSS_PROFIT",
+            "inode-AAAAAAAAAAAAAAAAAAAAAO/DAYS_TO_SHIP",
+            "inode-AAAAAAAAAAAAAAAAAAAAAP/IS_FIRST_ORDER"
+          ],
+          "metrics": [
+            {
+              "id": "AAAAAAAAAQ",
+              "formula": "Sum([Net Revenue])",
+              "name": "Net Revenue $",
+              "format": {
+                "kind": "number",
+                "formatString": "$,.0f",
+                "currencySymbol": "$"
+              }
+            },
+            {
+              "id": "AAAAAAAAAR",
+              "formula": "Sum([Gross Profit])",
+              "name": "Gross Profit $",
+              "format": {
+                "kind": "number",
+                "formatString": "$,.0f",
+                "currencySymbol": "$"
+              }
+            },
+            {
+              "id": "AAAAAAAAAS",
+              "formula": "CountDistinct([Order Id])",
+              "name": "Orders",
+              "format": {
+                "kind": "number",
+                "formatString": ",.0f"
+              }
+            },
+            {
+              "id": "AAAAAAAAAT",
+              "formula": "(Sum([Gross Profit])) / NullIf((Sum([Gross Revenue])), 0)",
+              "name": "Profit Margin",
+              "format": {
+                "kind": "number",
+                "formatString": ",.1%"
+              }
+            },
+            {
+              "id": "AAAAAAAAAU",
+              "formula": "(Sum([Quantity Returned])) / NullIf((Sum([Quantity Ordered])), 0)",
+              "name": "Return Rate",
+              "format": {
+                "kind": "number",
+                "formatString": ",.1%"
+              }
+            },
+            {
+              "id": "AAAAAAAAAV",
+              "formula": "Avg([Days to Ship])",
+              "name": "Avg Days to Ship",
+              "format": {
+                "kind": "number",
+                "formatString": ",.1f"
+              }
+            },
+            {
+              "id": "AAAAAAAAAW",
+              "formula": "CountDistinct(If([Is First Order]=1, [Order Id], null))",
+              "name": "First Orders",
+              "format": {
+                "kind": "number",
+                "formatString": ",.0f"
+              }
+            }
+          ],
+          "relationships": [
+            {
+              "id": "AAAAAAAAAq",
+              "targetElementId": "AAAAAAAAAX",
+              "keys": [
+                {
+                  "sourceColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAD/CUSTOMER_KEY",
+                  "targetColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAY/CUSTOMER_KEY"
+                }
+              ],
+              "name": "CUSTOMER_DIM"
+            },
+            {
+              "id": "AAAAAAAAAr",
+              "targetElementId": "AAAAAAAAAb",
+              "keys": [
+                {
+                  "sourceColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAE/PRODUCT_KEY",
+                  "targetColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAc/PRODUCT_KEY"
+                }
+              ],
+              "name": "PRODUCT_DIM"
+            },
+            {
+              "id": "AAAAAAAAAs",
+              "targetElementId": "AAAAAAAAAf",
+              "keys": [
+                {
+                  "sourceColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAG/ORDER_DATE_KEY",
+                  "targetColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAg/DATE_KEY"
+                }
+              ],
+              "name": "DATE_DIM"
+            },
+            {
+              "id": "AAAAAAAAAt",
+              "targetElementId": "AAAAAAAAAm",
+              "keys": [
+                {
+                  "sourceColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAH/PROMO_KEY",
+                  "targetColumnId": "inode-AAAAAAAAAAAAAAAAAAAAAn/PROMO_KEY"
+                }
+              ],
+              "name": "PROMO_DIM"
+            }
+          ]
+        },
+        {
+          "id": "AAAAAAAAAX",
+          "kind": "table",
+          "name": "CUSTOMER_DIM",
+          "source": {
+            "connectionId": "00000000-0000-4000-8000-00000000c0de",
+            "kind": "warehouse-table",
+            "path": [
+              "DEMO_DB",
+              "DEMO",
+              "CUSTOMER_DIM"
+            ]
+          },
+          "columns": [
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAY/CUSTOMER_KEY",
+              "formula": "[CUSTOMER_DIM/Customer Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAZ/REGION",
+              "formula": "[CUSTOMER_DIM/Region]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAa/CUSTOMER_SEGMENT",
+              "formula": "[CUSTOMER_DIM/Customer Segment]"
+            }
+          ],
+          "order": [
+            "inode-AAAAAAAAAAAAAAAAAAAAAY/CUSTOMER_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAZ/REGION",
+            "inode-AAAAAAAAAAAAAAAAAAAAAa/CUSTOMER_SEGMENT"
+          ]
+        },
+        {
+          "id": "AAAAAAAAAb",
+          "kind": "table",
+          "name": "PRODUCT_DIM",
+          "source": {
+            "connectionId": "00000000-0000-4000-8000-00000000c0de",
+            "kind": "warehouse-table",
+            "path": [
+              "DEMO_DB",
+              "DEMO",
+              "PRODUCT_DIM"
+            ]
+          },
+          "columns": [
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAc/PRODUCT_KEY",
+              "formula": "[PRODUCT_DIM/Product Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAd/CATEGORY",
+              "formula": "[PRODUCT_DIM/Category]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAe/SUBCATEGORY",
+              "formula": "[PRODUCT_DIM/Subcategory]"
+            }
+          ],
+          "order": [
+            "inode-AAAAAAAAAAAAAAAAAAAAAc/PRODUCT_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAd/CATEGORY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAe/SUBCATEGORY"
+          ]
+        },
+        {
+          "id": "AAAAAAAAAf",
+          "kind": "table",
+          "name": "DATE_DIM",
+          "source": {
+            "connectionId": "00000000-0000-4000-8000-00000000c0de",
+            "kind": "warehouse-table",
+            "path": [
+              "DEMO_DB",
+              "DEMO",
+              "DATE_DIM"
+            ]
+          },
+          "columns": [
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAg/DATE_KEY",
+              "formula": "[DATE_DIM/Date Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAh/FULL_DATE",
+              "formula": "[DATE_DIM/Full Date]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAi/YEAR",
+              "formula": "[DATE_DIM/Year]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAj/QUARTER",
+              "formula": "[DATE_DIM/Quarter]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAk/MONTH_NUMBER",
+              "formula": "[DATE_DIM/Month Number]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAl/MONTH_NAME",
+              "formula": "[DATE_DIM/Month Name]"
+            }
+          ],
+          "order": [
+            "inode-AAAAAAAAAAAAAAAAAAAAAg/DATE_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAh/FULL_DATE",
+            "inode-AAAAAAAAAAAAAAAAAAAAAi/YEAR",
+            "inode-AAAAAAAAAAAAAAAAAAAAAj/QUARTER",
+            "inode-AAAAAAAAAAAAAAAAAAAAAk/MONTH_NUMBER",
+            "inode-AAAAAAAAAAAAAAAAAAAAAl/MONTH_NAME"
+          ]
+        },
+        {
+          "id": "AAAAAAAAAm",
+          "kind": "table",
+          "name": "PROMO_DIM",
+          "source": {
+            "connectionId": "00000000-0000-4000-8000-00000000c0de",
+            "kind": "warehouse-table",
+            "path": [
+              "DEMO_DB",
+              "DEMO",
+              "PROMO_DIM"
+            ]
+          },
+          "columns": [
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAn/PROMO_KEY",
+              "formula": "[PROMO_DIM/Promo Key]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAo/PROMO_TYPE",
+              "formula": "[PROMO_DIM/Promo Type]"
+            },
+            {
+              "id": "inode-AAAAAAAAAAAAAAAAAAAAAp/CHANNEL",
+              "formula": "[PROMO_DIM/Channel]"
+            }
+          ],
+          "order": [
+            "inode-AAAAAAAAAAAAAAAAAAAAAn/PROMO_KEY",
+            "inode-AAAAAAAAAAAAAAAAAAAAAo/PROMO_TYPE",
+            "inode-AAAAAAAAAAAAAAAAAAAAAp/CHANNEL"
+          ]
+        },
+        {
+          "id": "AAAAAAAABN",
+          "kind": "table",
+          "name": "ORDER_FACT View",
+          "source": {
+            "kind": "table",
+            "elementId": "AAAAAAAAAB"
+          },
+          "columns": [
+            {
+              "id": "AAAAAAAAAu",
+              "formula": "[ORDER_FACT/Order Id]"
+            },
+            {
+              "id": "AAAAAAAAAv",
+              "formula": "[ORDER_FACT/Customer Key]"
+            },
+            {
+              "id": "AAAAAAAAAw",
+              "formula": "[ORDER_FACT/Product Key]"
+            },
+            {
+              "id": "AAAAAAAAAx",
+              "formula": "[ORDER_FACT/Order Store Key]"
+            },
+            {
+              "id": "AAAAAAAAAy",
+              "formula": "[ORDER_FACT/Order Date Key]"
+            },
+            {
+              "id": "AAAAAAAAAz",
+              "formula": "[ORDER_FACT/Promo Key]"
+            },
+            {
+              "id": "AAAAAAAAA0",
+              "formula": "[ORDER_FACT/Order Status]"
+            },
+            {
+              "id": "AAAAAAAAA1",
+              "formula": "[ORDER_FACT/Quantity Ordered]"
+            },
+            {
+              "id": "AAAAAAAAA2",
+              "formula": "[ORDER_FACT/Quantity Returned]"
+            },
+            {
+              "id": "AAAAAAAAA3",
+              "formula": "[ORDER_FACT/Gross Revenue]"
+            },
+            {
+              "id": "AAAAAAAAA4",
+              "formula": "[ORDER_FACT/Net Revenue]"
+            },
+            {
+              "id": "AAAAAAAAA5",
+              "formula": "[ORDER_FACT/Gross Profit]"
+            },
+            {
+              "id": "AAAAAAAAA6",
+              "formula": "[ORDER_FACT/Days to Ship]"
+            },
+            {
+              "id": "AAAAAAAAA7",
+              "formula": "[ORDER_FACT/Is First Order]"
+            },
+            {
+              "id": "AAAAAAAAA8",
+              "formula": "[ORDER_FACT/CUSTOMER_DIM/Region]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABA",
+              "formula": "[ORDER_FACT/CUSTOMER_DIM/Customer Segment]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABB",
+              "formula": "[ORDER_FACT/PRODUCT_DIM/Category]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABD",
+              "formula": "[ORDER_FACT/PRODUCT_DIM/Subcategory]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABE",
+              "formula": "[ORDER_FACT/DATE_DIM/Full Date]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABG",
+              "formula": "[ORDER_FACT/DATE_DIM/Year]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABH",
+              "formula": "[ORDER_FACT/DATE_DIM/Quarter]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABI",
+              "formula": "[ORDER_FACT/DATE_DIM/Month Number]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABJ",
+              "formula": "[ORDER_FACT/DATE_DIM/Month Name]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABK",
+              "formula": "[ORDER_FACT/PROMO_DIM/Promo Type]",
+              "hidden": true
+            },
+            {
+              "id": "AAAAAAAABM",
+              "formula": "[ORDER_FACT/PROMO_DIM/Channel]",
+              "hidden": true
+            }
+          ],
+          "order": [
+            "AAAAAAAAAu",
+            "AAAAAAAAAv",
+            "AAAAAAAAAw",
+            "AAAAAAAAAx",
+            "AAAAAAAAAy",
+            "AAAAAAAAAz",
+            "AAAAAAAAA0",
+            "AAAAAAAAA1",
+            "AAAAAAAAA2",
+            "AAAAAAAAA3",
+            "AAAAAAAAA4",
+            "AAAAAAAAA5",
+            "AAAAAAAAA6",
+            "AAAAAAAAA7",
+            "AAAAAAAAA8",
+            "AAAAAAAABA",
+            "AAAAAAAABB",
+            "AAAAAAAABD",
+            "AAAAAAAABE",
+            "AAAAAAAABG",
+            "AAAAAAAABH",
+            "AAAAAAAABI",
+            "AAAAAAAABJ",
+            "AAAAAAAABK",
+            "AAAAAAAABM"
+          ],
+          "folders": [
+            {
+              "id": "AAAAAAAAA9",
+              "name": "CUSTOMER_DIM",
+              "items": [
+                "AAAAAAAAA8",
+                "AAAAAAAABA"
+              ]
+            },
+            {
+              "id": "AAAAAAAABC",
+              "name": "PRODUCT_DIM",
+              "items": [
+                "AAAAAAAABB",
+                "AAAAAAAABD"
+              ]
+            },
+            {
+              "id": "AAAAAAAABF",
+              "name": "DATE_DIM",
+              "items": [
+                "AAAAAAAABE",
+                "AAAAAAAABG",
+                "AAAAAAAABH",
+                "AAAAAAAABI",
+                "AAAAAAAABJ"
+              ]
+            },
+            {
+              "id": "AAAAAAAABL",
+              "name": "PROMO_DIM",
+              "items": [
+                "AAAAAAAABK",
+                "AAAAAAAABM"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "NetRevenuePYPP",
+          "kind": "table",
+          "name": "Net Revenue PY",
+          "source": {
+            "kind": "table",
+            "elementId": "AAAAAAAABN"
+          },
+          "columns": [
+            {
+              "id": "NetRevenuePY_d",
+              "formula": "DateTrunc(\"year\", [ORDER_FACT View/Full Date (DATE_DIM)])",
+              "name": "Year"
+            },
+            {
+              "id": "NetRevenuePY_v",
+              "formula": "Sum([ORDER_FACT View/Net Revenue])",
+              "name": "Net Revenue"
+            },
+            {
+              "id": "NetRevenuePY_p",
+              "formula": "DateLookback([Net Revenue], [Year], 1, \"year\")",
+              "name": "Net Revenue (Prior Year)"
+            },
+            {
+              "id": "NetRevenuePY_y",
+              "formula": "([Net Revenue] - [Net Revenue (Prior Year)]) / [Net Revenue (Prior Year)]",
+              "name": "Net Revenue YoY %",
+              "format": {
+                "kind": "number",
+                "formatString": ",.1%"
+              }
+            }
+          ],
+          "order": [
+            "NetRevenuePY_d",
+            "NetRevenuePY_v",
+            "NetRevenuePY_p",
+            "NetRevenuePY_y"
+          ],
+          "groupings": [
+            {
+              "id": "NetRevenuePY_g",
+              "groupBy": [
+                "NetRevenuePY_d"
+              ],
+              "calculations": [
+                "NetRevenuePY_v",
+                "NetRevenuePY_p",
+                "NetRevenuePY_y"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "NetRevenueYTDYT",
+          "kind": "table",
+          "name": "Net Revenue YTD",
+          "source": {
+            "kind": "table",
+            "elementId": "AAAAAAAABN"
+          },
+          "columns": [
+            {
+              "id": "NetRevenueYTD_o",
+              "formula": "DateTrunc(\"year\", [ORDER_FACT View/Full Date (DATE_DIM)])",
+              "name": "Year"
+            },
+            {
+              "id": "NetRevenueYTD_i",
+              "formula": "DateTrunc(\"month\", [ORDER_FACT View/Full Date (DATE_DIM)])",
+              "name": "Month"
+            },
+            {
+              "id": "NetRevenueYTD_v",
+              "formula": "Sum([ORDER_FACT View/Net Revenue])",
+              "name": "Net Revenue"
+            },
+            {
+              "id": "NetRevenueYTD_c",
+              "formula": "CumulativeSum([Net Revenue])",
+              "name": "Net Revenue YTD"
+            }
+          ],
+          "order": [
+            "NetRevenueYTD_o",
+            "NetRevenueYTD_i",
+            "NetRevenueYTD_v",
+            "NetRevenueYTD_c"
+          ],
+          "groupings": [
+            {
+              "id": "NetRevenueYTD_go",
+              "groupBy": [
+                "NetRevenueYTD_o"
+              ]
+            },
+            {
+              "id": "NetRevenueYTD_gi",
+              "groupBy": [
+                "NetRevenueYTD_i"
+              ],
+              "calculations": [
+                "NetRevenueYTD_v",
+                "NetRevenueYTD_c"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
