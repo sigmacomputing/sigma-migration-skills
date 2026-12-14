@@ -112,6 +112,8 @@ The audit matches a LookML field to converter output by every name the
 converter may use: the field name, its `label:` (measures are named after their
 label) and, for a simple `${TABLE}.<col>` dimension, the PHYSICAL column (the
 converter names warehouse columns after the column, not the LookML field).
+A view's fields are looked up under its element name and, when the view has
+its own `label:`, under that label too (the converter names the element after it).
 Converter-blocked warnings, cycles and unresolved refs are never loosened.
 
 **Narrow waiver for a genuinely unmatchable field** (`LOOKML_EMITTED_MATCH_OMITTED`
